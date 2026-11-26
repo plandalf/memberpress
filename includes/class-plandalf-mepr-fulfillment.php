@@ -54,7 +54,7 @@ class Plandalf_Mepr_Fulfillment
             'invoice.paid' => self::invoice_paid($event, $object),
             'invoice.refunded' => self::invoice_refunded($object),
             'subscription.updated', 'subscription.canceled' => self::subscription_changed($object),
-            'invoice.payment_failed' => [Plandalf_Mepr_Event_Log::IGNORED, __('Payment failed. Plandalf retries it; access continues until the paid period ends.', 'plandalf-memberpress')],
+            'invoice.payment_failed' => [Plandalf_Mepr_Event_Log::IGNORED, __('Payment failed. Stripe retries it on your retry settings; access continues until the paid period ends.', 'plandalf-memberpress')],
             default => [Plandalf_Mepr_Event_Log::IGNORED, __('Not an event this plugin acts on.', 'plandalf-memberpress')],
         };
     }
