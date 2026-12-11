@@ -130,7 +130,7 @@ class Plandalf_Mepr_Fulfillment
                         self::extend_to($gateway, $sub, $period_end, $trans_num, $amount);
                     }
                 }
-            } elseif (! MeprTransaction::txn_exists($trans_num)) {
+            } elseif (! self::transaction_for_invoice($trans_num, (int) $user->ID, true)) {
                 $txn = new MeprTransaction;
                 $txn->user_id = $user->ID;
                 $txn->product_id = $membership->ID;
@@ -141,7 +141,7 @@ class Plandalf_Mepr_Fulfillment
                 $gateway->record_one_time_payment($txn, $trans_num);
             }
 
-            $txn = self::transaction_for_invoice($trans_num);
+            $txn = self::transaction_for_invoice($trans_num, (int) $user->ID);
             if ($txn) {
                 /**
                  * Fires after a membership is granted or extended from a Plandalf event.
@@ -194,7 +194,7 @@ class Plandalf_Mepr_Fulfillment
                         $gateway, $sub, (int) ($subscription['current_period_end'] ?? 0),
                         $trans_num
                     )) {
-                        $identified_ids[] = self::transaction_for_invoice($trans_num)->id;
+                        $identified_ids[] = self::transaction_for_invoice($trans_num, (int) $sub->user_id)->id;
                     }
                 }
             }
@@ -230,7 +230,7 @@ class Plandalf_Mepr_Fulfillment
     private static function identify_recovered_payment(MeprPlandalfGateway $gateway, MeprSubscription $sub, int $period_end, string $trans_num): bool
     {
         global $wpdb;
-        if ($period_end <= 0 || MeprTransaction::txn_exists($trans_num)) {
+        if ($period_end <= 0 || self::transaction_for_invoice($trans_num, (int) $sub->user_id, true)) {
             return false;
         }
 
@@ -270,7 +270,8 @@ class Plandalf_Mepr_Fulfillment
             return [Plandalf_Mepr_Event_Log::IGNORED, __('Partial refund — membership left active.', 'plandalf-memberpress')];
         }
 
-        $transactions = self::transactions_for_invoice((string) ($invoice['number'] ?? $invoice['id'] ?? ''));
+        $buyer = self::existing_buyer($invoice);
+        $transactions = self::transactions_for_invoice((string) ($invoice['number'] ?? $invoice['id'] ?? ''), $buyer?->ID);
         if (! $transactions && ! empty($invoice['id']) && self::membership_lines($invoice)) {
             return [Plandalf_Mepr_Event_Log::WAITING, __('Full refund saved. Waiting for the matching paid event; no access changed.', 'plandalf-memberpress')];
         }
@@ -373,7 +374,7 @@ class Plandalf_Mepr_Fulfillment
         $scope = wp_json_encode([Plandalf_Mepr_Settings::api_base(), Plandalf_Mepr_Settings::get('organization')['id'] ?? null, Plandalf_Mepr_Settings::mode()]);
         $event = ['id' => 'recover_'.substr(hash('sha256', $scope.'|'.$invoice['id'].'|paid'), 0, 48),
             'type' => 'invoice.paid', 'created' => time(), 'livemode' => $invoice['livemode'], 'data' => ['object' => $invoice]];
-        $before = self::transactions_for_invoice($number);
+        $before = self::transactions_for_invoice($number, (int) $user->ID);
         foreach ($before as $txn) {
             $target = new MeprSubscription((int) $txn->subscription_id);
             if ((int) $txn->user_id !== (int) $user->ID || ! isset($seen[$txn->product_id])
@@ -394,12 +395,12 @@ class Plandalf_Mepr_Fulfillment
         [$status, $message] = self::handle($event);
         Plandalf_Mepr_Event_Log::record($event, $status, $message);
 
-        return ! $invoice['refunded'] && count(self::transactions_for_invoice($number)) > count($before) ? 'renewed' : 'checked';
+        return ! $invoice['refunded'] && count(self::transactions_for_invoice($number, (int) $user->ID)) > count($before) ? 'renewed' : 'checked';
     }
 
     public static function extend_to(MeprPlandalfGateway $gateway, MeprSubscription $sub, int $period_end, string $trans_num, ?float $amount = null): bool
     {
-        if (MeprTransaction::txn_exists($trans_num)) {
+        if (self::transaction_for_invoice($trans_num, (int) $sub->user_id, true)) {
             return false;
         }
 
@@ -431,14 +432,21 @@ class Plandalf_Mepr_Fulfillment
         MeprUtils::send_cancelled_sub_notices($sub);
     }
 
-    /** First transaction recorded for a Plandalf invoice number, if any. */
-    public static function transaction_for_invoice(string $number): ?MeprTransaction
+    /**
+     * First transaction recorded for a Plandalf invoice number, if any.
+     *
+     * Invoice numbers are only unique within one Plandalf account, so a site
+     * that changed accounts can hold another member's transaction with the
+     * same number. Pass the member to look at theirs only, and $exact to skip
+     * the ":<membership id>" lines of a multi-membership invoice.
+     */
+    public static function transaction_for_invoice(string $number, ?int $user_id = null, bool $exact = false): ?MeprTransaction
     {
-        return self::transactions_for_invoice($number)[0] ?? null;
+        return self::transactions_for_invoice($number, $user_id, $exact)[0] ?? null;
     }
 
     /** @return array<int, MeprTransaction> */
-    public static function transactions_for_invoice(string $number): array
+    public static function transactions_for_invoice(string $number, ?int $user_id = null, bool $exact = false): array
     {
         global $wpdb;
         if ($number === '') {
@@ -446,10 +454,15 @@ class Plandalf_Mepr_Fulfillment
         }
 
         $mepr_db = new MeprDb;
+        $where = $exact ? 'trans_num = %s' : '(trans_num = %s OR trans_num LIKE %s)';
+        $args = $exact ? [$number] : [$number, $wpdb->esc_like($number.self::SEPARATOR).'%'];
+        if ($user_id !== null) {
+            $where .= ' AND user_id = %d';
+            $args[] = $user_id;
+        }
         $ids = $wpdb->get_col($wpdb->prepare(
-            "SELECT id FROM {$mepr_db->transactions} WHERE trans_num = %s OR trans_num LIKE %s ORDER BY id",
-            $number,
-            $wpdb->esc_like($number.self::SEPARATOR).'%'
+            "SELECT id FROM {$mepr_db->transactions} WHERE {$where} ORDER BY id",
+            ...$args
         ));
 
         return array_map(static fn ($id) => new MeprTransaction((int) $id), $ids);
@@ -574,6 +587,27 @@ class Plandalf_Mepr_Fulfillment
         }
 
         return self::create_user($email, (string) ($customer['name'] ?? ''), (string) ($invoice['id'] ?? ''), $membership);
+    }
+
+    /**
+     * The member an invoice belongs to, without creating one: the user the
+     * identity token named, else the account with the checkout email.
+     *
+     * @param  array<string, mixed>  $invoice
+     */
+    private static function existing_buyer(array $invoice): ?WP_User
+    {
+        $customer = (array) ($invoice['customer'] ?? []);
+        if (preg_match('/^wp:(\d+)$/', (string) ($customer['external_id'] ?? ''), $matches)) {
+            $user = get_userdata((int) $matches[1]);
+            if ($user instanceof WP_User) {
+                return $user;
+            }
+        }
+        $email = sanitize_email((string) ($customer['email'] ?? ''));
+        $user = $email !== '' ? get_user_by('email', $email) : false;
+
+        return $user instanceof WP_User ? $user : null;
     }
 
     /**

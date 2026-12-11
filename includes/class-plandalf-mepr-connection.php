@@ -98,7 +98,9 @@ class Plandalf_Mepr_Connection
         if (wp_remote_retrieve_response_code($response) !== 200 || ! is_array($data)
             || strtolower($data['token_type'] ?? '') !== 'bearer' || empty($data['access_token'])
             || empty($data['refresh_token']) || (int) ($data['expires_in'] ?? 0) < 1) {
-            return new WP_Error('plandalf_oauth', __('Plandalf could not authorize this connection. Please reconnect.', 'plandalf-memberpress'));
+            return new WP_Error('plandalf_oauth', __('Plandalf could not authorize this connection. Please reconnect.', 'plandalf-memberpress'), [
+                'status' => (int) wp_remote_retrieve_response_code($response),
+            ]);
         }
 
         return $data + ['client_id' => $body['client_id']];
@@ -152,11 +154,18 @@ class Plandalf_Mepr_Connection
         }
     }
 
+    /**
+     * Revokes the connection in Plandalf, then forgets it here. When Plandalf
+     * is unreachable the credentials stay, so Disconnect can be retried. When
+     * Plandalf has rejected them (revoked in Authorized apps, expired refresh
+     * token, changed salts), there is nothing left to revoke from here, so the
+     * site forgets the connection anyway.
+     */
     public static function disconnect(): true|WP_Error
     {
         if (Plandalf_Mepr_Settings::is_connected()) {
             $result = Plandalf_Mepr_Api::from_settings()->revoke();
-            if (is_wp_error($result)) {
+            if (is_wp_error($result) && ! self::rejected($result)) {
                 return $result;
             }
         }
@@ -166,5 +175,19 @@ class Plandalf_Mepr_Connection
         ]);
 
         return true;
+    }
+
+    /** Plandalf refused this site's credentials, as opposed to being unreachable or failing. */
+    public static function rejected(WP_Error $error): bool
+    {
+        if ($error->get_error_code() === 'plandalf_not_connected') {
+            return true;
+        }
+        $status = (int) (((array) $error->get_error_data())['status'] ?? 0);
+        if ($error->get_error_code() === 'plandalf_oauth') {
+            return in_array($status, [400, 401], true);
+        }
+
+        return in_array($status, [401, 403], true);
     }
 }

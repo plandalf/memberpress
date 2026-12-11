@@ -3,7 +3,7 @@
 Sell MemberPress memberships through Plandalf checkout. The plugin connects to
 Plandalf's public API and receives signed purchase events to grant membership access.
 
-[Download v0.2.1](https://github.com/plandalf/memberpress/releases/tag/v0.2.1) · [Setup guide](https://plandalf.com/docs/product-guides/platforms/memberpress) · [Integration overview](https://plandalf.com/platforms/memberpress)
+[Download v0.2.2](https://github.com/plandalf/memberpress/releases/tag/v0.2.2) · [Setup guide](https://plandalf.com/docs/websites/memberpress) · [Integration overview](https://plandalf.com/platforms/memberpress)
 
 **Early access:** set it up on a staging site first, and replace a live checkout only after your own test purchase and member access check pass.
 
@@ -52,7 +52,7 @@ include development files; use the packaged asset for installation.
 Activate the plugin, open **MemberPress → Plandalf**, connect your account, choose a
 checkout design, and create or link the prices that grant each membership.
 
-Read the [MemberPress setup guide](https://plandalf.com/docs/product-guides/platforms/memberpress) for requirements, real screenshots, price mapping and buyer verification. The [integration overview](https://plandalf.com/platforms/memberpress) and [launch post](https://plandalf.com/blog/2026-10-04-plandalf-memberpress-wordpress-checkout-plugin) explain what early access covers.
+Read the [MemberPress setup guide](https://plandalf.com/docs/websites/memberpress) for requirements, real screenshots, price mapping and buyer verification. The [integration overview](https://plandalf.com/platforms/memberpress) and [launch post](https://plandalf.com/blog/2026-10-04-plandalf-memberpress-wordpress-checkout-plugin) explain what early access covers.
 
 ## Development
 
@@ -87,7 +87,7 @@ JavaScript tests and packaging; it does not install the commercial MemberPress p
 
 ## Release status
 
-Version 0.2.1 is an early-access release. The hosted Plandalf deployment includes site
+Version 0.2.2 is an early-access release. The hosted Plandalf deployment includes site
 connection, catalog links, subscription and webhook APIs. Before replacing a live
 checkout, complete a test purchase, password setup, email delivery and protected-content
 access check on your own staging site.
