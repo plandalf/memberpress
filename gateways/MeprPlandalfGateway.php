@@ -97,10 +97,56 @@ class MeprPlandalfGateway extends MeprBaseRealGateway
         Plandalf_Mepr_Fulfillment::mark_cancelled($sub);
     }
 
+    /**
+     * MemberPress's own version skips any invoice number already on the site,
+     * whoever it belongs to. Plandalf numbers are only unique within one
+     * account, so after a site changes accounts that check drops a new
+     * member's payment. This one skips only the member's own duplicate, and
+     * otherwise records the payment the way MemberPress does.
+     */
+    public function record_sub_payment(MeprSubscription $sub, $amount, $trans_num, $card = null, $txn_expires_at = null, $order_id = 0)
+    {
+        if (Plandalf_Mepr_Fulfillment::transaction_for_invoice((string) $trans_num, (int) $sub->user_id, true)) {
+            return;
+        }
+
+        $first_txn = $sub->first_txn();
+        $txn = new MeprTransaction;
+        $txn->user_id = $sub->user_id;
+        $txn->product_id = $sub->product_id;
+        $txn->status = MeprTransaction::$complete_str;
+        $txn->coupon_id = $first_txn instanceof MeprTransaction ? $first_txn->coupon_id : $sub->coupon_id;
+        $txn->trans_num = $trans_num;
+        $txn->gateway = $this->id;
+        $txn->subscription_id = $sub->id;
+        $txn->order_id = $order_id;
+        $txn->set_gross($amount);
+        if ($txn_expires_at !== null) {
+            $txn->expires_at = $txn_expires_at;
+        }
+        $txn->store();
+
+        $sub = new MeprSubscription($sub->id);
+        $sub->gateway = $this->id;
+        $sub->status = MeprSubscription::$active_str;
+        if (is_array($card)) {
+            $sub->cc_last4 = $card['last4'] ?? '';
+            $sub->cc_exp_month = $card['exp_month'] ?? '';
+            $sub->cc_exp_year = $card['exp_year'] ?? '';
+        }
+        $sub->store();
+        $sub->limit_payment_cycles();
+
+        MeprUtils::send_transaction_receipt_notices($txn);
+        MeprUtils::send_cc_expiration_notices($txn);
+
+        do_action("mepr_{$this->key}_record_sub_payment", $txn, $sub);
+    }
+
     /** Record a zero-value trial confirmation using the signed provider period. */
     public function record_trial_subscription(MeprSubscription $sub, string $number, int $period_end): void
     {
-        $existing = Plandalf_Mepr_Fulfillment::transaction_for_invoice($number);
+        $existing = Plandalf_Mepr_Fulfillment::transaction_for_invoice($number, (int) $sub->user_id, true);
         if ($existing) {
             if ((int) $existing->subscription_id !== (int) $sub->id
                 || (int) $existing->user_id !== (int) $sub->user_id

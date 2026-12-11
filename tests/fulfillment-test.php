@@ -39,6 +39,53 @@ T::add('purchase: a logged-in member (wp:<id>) gets the membership on their own 
     T::true(in_array($membership->ID, (new MeprUser($existing))->active_product_subscriptions('ids')));
 });
 
+T::add('purchase: an invoice number another member already holds (site changed accounts) still pays for the period', function () {
+    T::connect();
+    $membership = T::membership('Gold', 29);
+    $earlier = T::invoice($membership, ['number' => 'RCP-000061']);
+    T::deliver(T::event('invoice.paid', $earlier));
+
+    $invoice = T::invoice($membership, ['number' => 'RCP-000061']);
+    T::same('applied', T::deliver(T::event('invoice.paid', $invoice))->get_data()['status']);
+
+    $user = get_user_by('email', $invoice['customer']['email']);
+    $payment = current(array_filter(T::transactions($user->ID), fn ($t) => $t->txn_type === 'payment'));
+    T::true($payment !== false, 'paid transaction recorded for the new member');
+    T::same('complete', $payment->status);
+    T::same(gmdate('Y-m-d', $invoice['subscription']['current_period_end']), substr($payment->expires_at, 0, 10), 'paid to period end');
+});
+
+T::add('purchase: a one-off invoice number another member already holds still grants the membership', function () {
+    T::connect();
+    $membership = T::membership('Lifetime', 199, 'lifetime');
+    $one_off = ['recurring' => false, 'number' => 'RCP-000062', 'lines' => [0 => ['amount' => 19900]]];
+    T::deliver(T::event('invoice.paid', T::invoice($membership, $one_off)));
+
+    $invoice = T::invoice($membership, $one_off);
+    T::deliver(T::event('invoice.paid', $invoice));
+
+    $user = get_user_by('email', $invoice['customer']['email']);
+    T::same(1, count(T::transactions($user->ID)), 'one transaction for the new member');
+    T::same('complete', T::transactions($user->ID)[0]->status);
+});
+
+T::add('refund: a full refund only refunds the buyer\'s own transaction when another member holds the same number', function () {
+    T::connect();
+    $membership = T::membership('Lifetime', 199, 'lifetime');
+    $one_off = ['recurring' => false, 'number' => 'RCP-000063', 'lines' => [0 => ['amount' => 19900]]];
+    $first = T::invoice($membership, $one_off);
+    T::deliver(T::event('invoice.paid', $first));
+    $second = T::invoice($membership, $one_off);
+    T::deliver(T::event('invoice.paid', $second));
+
+    T::deliver(T::event('invoice.refunded', $second + ['refunded' => true]));
+
+    $other = get_user_by('email', $first['customer']['email']);
+    $buyer = get_user_by('email', $second['customer']['email']);
+    T::same('complete', T::transactions($other->ID)[0]->status, 'other member untouched');
+    T::same('refunded', T::transactions($buyer->ID)[0]->status, 'buyer refunded');
+});
+
 T::add('purchase: one-off price grants a lifetime membership', function () {
     T::connect();
     $membership = T::membership('Lifetime', 199, 'lifetime');

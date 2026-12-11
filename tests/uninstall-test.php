@@ -59,3 +59,28 @@ T::add('gateway: relabels the 0.2.0 "Plandalf (Plandalf)" payment method as "Che
 
     T::same('Checkout', MeprOptions::fetch()->integrations[$gateway_id]['label']);
 });
+
+T::add('uninstall.php loads every plugin class the uninstall path calls', function () {
+    $root = dirname(__DIR__);
+    $loaded = [];
+    preg_match_all("~includes/(class-plandalf-mepr-[a-z-]+)\.php~", file_get_contents($root.'/uninstall.php'), $m);
+    foreach ($m[1] as $file) {
+        $loaded[str_replace(' ', '_', ucwords(str_replace(['class-', '-'], ['', ' '], $file)))] = $file;
+    }
+    foreach ($m[1] as $file) {
+        $source = (string) preg_replace('~/\*.*?\*/|//[^\n]*~s', '', file_get_contents($root."/includes/$file.php"));
+        preg_match_all('~(Plandalf_Mepr_[A-Za-z]+)::~', $source, $used);
+        foreach (array_unique($used[1]) as $class) {
+            if (in_array($class, ['Plandalf_Mepr_Plugin'], true)) {
+                continue; // Only on the connect path, never reached while uninstalling.
+            }
+            T::true(isset($loaded[$class]), "$file uses $class, which uninstall.php doesn't load");
+        }
+        preg_match_all('~\bPLANDALF_MEPR_[A-Z_]+\b~', $source, $constants);
+        foreach (array_unique($constants[0]) as $constant) {
+            $guarded = str_contains($source, "defined('$constant')");
+            $defined = str_contains(file_get_contents($root.'/uninstall.php'), "define('$constant'");
+            T::true($guarded || $defined, "$file uses $constant, which uninstall.php doesn't define");
+        }
+    }
+});

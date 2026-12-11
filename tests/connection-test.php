@@ -114,6 +114,32 @@ T::add('OAuth: a failed disconnect retains credentials so revocation can be retr
     T::true(Plandalf_Mepr_Settings::is_connected());
 });
 
+T::add('OAuth: disconnect forgets the connection when Plandalf rejects the access token', function () {
+    T::connect();
+    T::route('/api/v1/site-connection', fn () => [401, ['message' => 'Unauthenticated.']]);
+    T::true(Plandalf_Mepr_Connection::disconnect());
+    T::false(Plandalf_Mepr_Settings::is_connected());
+    T::same([], Plandalf_Mepr_Settings::get('endpoint'));
+});
+
+T::add('OAuth: disconnect forgets the connection when the refresh token is rejected', function () {
+    T::connect();
+    $oauth = Plandalf_Mepr_Settings::get('oauth');
+    Plandalf_Mepr_Settings::update(['oauth' => ['expires_at' => time() - 10] + $oauth]);
+    T::route('/oauth/token', fn () => [400, ['error' => 'invalid_grant']]);
+    T::true(Plandalf_Mepr_Connection::disconnect());
+    T::false(Plandalf_Mepr_Settings::is_connected());
+});
+
+T::add('OAuth: disconnect keeps the connection when the token endpoint is down', function () {
+    T::connect();
+    $oauth = Plandalf_Mepr_Settings::get('oauth');
+    Plandalf_Mepr_Settings::update(['oauth' => ['expires_at' => time() - 10] + $oauth]);
+    T::route('/oauth/token', fn () => [502, []]);
+    T::true(is_wp_error(Plandalf_Mepr_Connection::disconnect()));
+    T::true(Plandalf_Mepr_Settings::is_connected());
+});
+
 T::add('OAuth: old API key settings require reconnect and the UI has no manual key or host form', function () {
     Plandalf_Mepr_Settings::update(['api_key' => 'test_old', 'oauth' => []]);
     T::false(Plandalf_Mepr_Settings::is_connected());

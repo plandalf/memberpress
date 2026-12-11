@@ -4,7 +4,7 @@ Tags: memberpress, checkout, memberships, order bumps, subscriptions
 Requires at least: 6.4
 Tested up to: 7.1
 Requires PHP: 8.2
-Stable tag: 0.2.1
+Stable tag: 0.2.2
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -24,7 +24,7 @@ Plandalf for MemberPress puts your Plandalf checkout where the MemberPress signu
 * **New buyers pay first** and choose their password afterwards. Logged-in members are recognised automatically.
 * **Every payment is recorded in MemberPress** as a normal transaction, numbered with its Plandalf invoice.
 
-Setup guide: https://plandalf.com/docs/product-guides/platforms/memberpress
+Setup guide: https://plandalf.com/docs/websites/memberpress
 
 = Needs =
 
@@ -36,7 +36,7 @@ Setup guide: https://plandalf.com/docs/product-guides/platforms/memberpress
 
 This plugin connects your site to Plandalf (https://plandalf.com), which runs the checkout and takes payments.
 
-* **When you connect,** your site address is sent to Plandalf and Plandalf returns an API key for this site. The plugin then registers `/wp-json/plandalf/v1/events` so Plandalf can send it signed purchase events.
+* **When you connect,** you sign in to Plandalf and approve the site, and Plandalf gives the site an access token for your account. The plugin then registers `/wp-json/plandalf/v1/events` so Plandalf can send it signed purchase events.
 * **When you manage memberships,** the plugin reads your Plandalf checkouts and prices, creates prices from memberships, and stores which prices grant which memberships.
 * **On membership pages,** the plugin loads the Plandalf checkout script from Plandalf. For logged-in members it passes a signed token with their WordPress user ID, email and name so the purchase goes onto their account.
 * **Once a day,** it asks Plandalf for the state of subscriptions that are about to renew.
@@ -70,6 +70,11 @@ No. Create discounts in Plandalf, where they can also carry a deadline, a usage 
 Its settings, event log and schedule, and this site's event endpoint in Plandalf. Members, transactions and subscriptions in MemberPress stay.
 
 == Changelog ==
+
+= 0.2.2 =
+* Fix: Deleting the plugin while it was connected failed with an error. It now removes the site's event address in Plandalf and its own settings.
+* Fix: Disconnect stayed stuck when Plandalf had already rejected the site's access, for example after you removed it under Authorized apps. The site now forgets the connection. If Plandalf is only unreachable, the connection stays so you can try again.
+* Fix: After a site changed Plandalf accounts, a new member whose invoice number matched an older member's transaction got only a one-day confirmation and lost access the next day. Payments and refunds now match the buyer's own transactions.
 
 = 0.2.1 =
 * Fix: Reconnect kept the site connected but cleared the checkout design, so every membership page fell back to the MemberPress signup form. Reconnecting to the same account now keeps it.
