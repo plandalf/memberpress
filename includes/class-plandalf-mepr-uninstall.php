@@ -12,7 +12,7 @@ class Plandalf_Mepr_Uninstall
 {
     public const OPTIONS = ['plandalf_mepr_settings', 'plandalf_mepr_gateway_id', 'plandalf_mepr_installed_version'];
 
-    public const POST_META = ['_plandalf_display', '_plandalf_linked_prices', '_plandalf_offer', '_plandalf_offer_name', '_plandalf_use_memberpress', '_plandalf_page_price'];
+    public const POST_META = ['_plandalf_display', '_plandalf_linked_prices', '_plandalf_offer', '_plandalf_offer_name', '_plandalf_use_memberpress', '_plandalf_page_price', '_plandalf_discount'];
 
     public const USER_META = ['_plandalf_after_password'];
 

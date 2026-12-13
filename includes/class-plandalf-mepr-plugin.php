@@ -37,6 +37,7 @@ class Plandalf_Mepr_Plugin
         Plandalf_Mepr_List_Columns::register();
         Plandalf_Mepr_Checkout::register();
         Plandalf_Mepr_Reconcile::register();
+        Plandalf_Mepr_Coupons::register();
     }
 
     /** Use the signed purchase snapshot, never the membership's editable local price. */

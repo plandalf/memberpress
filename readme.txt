@@ -63,7 +63,7 @@ They keep billing as before. Plandalf handles new purchases, so both can run sid
 
 = Do MemberPress coupons work? =
 
-No. Create discounts in Plandalf, where they can also carry a deadline, a usage limit or a minimum order.
+Yes, on memberships linked to a Plandalf price. Keep editing coupons in MemberPress: each save copies the coupon to Plandalf, and Plandalf > Coupons > Sync all coupons copies the ones you already have. A coupon that changes the trial, or takes a different amount off the first payment than off renewals, stays MemberPress-only; its Plandalf column says why.
 
 = What does deleting the plugin remove? =
 

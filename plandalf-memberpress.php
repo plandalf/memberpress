@@ -33,6 +33,7 @@ require_once PLANDALF_MEPR_PATH.'includes/class-plandalf-mepr-membership-tab.php
 require_once PLANDALF_MEPR_PATH.'includes/class-plandalf-mepr-list-columns.php';
 require_once PLANDALF_MEPR_PATH.'includes/class-plandalf-mepr-checkout.php';
 require_once PLANDALF_MEPR_PATH.'includes/class-plandalf-mepr-reconcile.php';
+require_once PLANDALF_MEPR_PATH.'includes/class-plandalf-mepr-coupons.php';
 require_once PLANDALF_MEPR_PATH.'includes/class-plandalf-mepr-plugin.php';
 
 register_activation_hook(__FILE__, ['Plandalf_Mepr_Plugin', 'activate']);
