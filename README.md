@@ -33,6 +33,33 @@ Version 0.1.0 used the legacy API-key flow; 0.1.0 sites must reconnect after upd
 - Handles subscription renewal, cancellation and refund events, with duplicate-delivery protection.
 - Provides new buyers with a password-setup handoff after membership fulfilment.
 
+## Checkout on another site
+
+Buyers can pay on a different site (a marketing domain, for example) and get their membership here. After payment, that site sends the buyer to this site's MemberPress thank-you page:
+
+```js
+document.addEventListener('plandalf:purchase', function (event) {
+  var invoice = event.detail.invoice || {};
+  var url = new URL('https://members.example.com/thank-you/');
+  url.searchParams.set('plandalf_invoice', invoice.invoice_number);
+  url.searchParams.set('trans_num', invoice.invoice_number);
+  url.hash = 'plandalf_ref=' + encodeURIComponent(invoice.ulid);
+  window.location.assign(url.toString());
+});
+```
+
+The invoice's private id goes after `#`, so it never appears in this site's access logs. The thank-you page then sends the buyer on:
+
+| Buyer | Next step |
+|---|---|
+| New email | Choose a password, then the membership's Access URL |
+| Existing account, signed out | Log in, then the Access URL |
+| Signed in as the buyer | The Access URL |
+| Signed in with another account, and checkout made a new one | Option to add the purchase to the signed-in account |
+| Signed in with an unrelated account | Option to switch account |
+
+A matching checkout email never logs anyone in. To make buyers fill in a form before anything else, see `docs/examples/required-form-gate.php`.
+
 MemberPress continues to manage protected content, membership rules and member accounts. Payments use the processor connected to Plandalf.
 
 

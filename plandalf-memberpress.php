@@ -23,6 +23,7 @@ require_once PLANDALF_MEPR_PATH.'includes/class-plandalf-mepr-api.php';
 require_once PLANDALF_MEPR_PATH.'includes/class-plandalf-mepr-jwt.php';
 require_once PLANDALF_MEPR_PATH.'includes/class-plandalf-mepr-event-log.php';
 require_once PLANDALF_MEPR_PATH.'includes/class-plandalf-mepr-password-setup.php';
+require_once PLANDALF_MEPR_PATH.'includes/class-plandalf-mepr-handoff.php';
 require_once PLANDALF_MEPR_PATH.'includes/class-plandalf-mepr-fulfillment.php';
 require_once PLANDALF_MEPR_PATH.'includes/class-plandalf-mepr-events.php';
 require_once PLANDALF_MEPR_PATH.'includes/class-plandalf-mepr-links.php';

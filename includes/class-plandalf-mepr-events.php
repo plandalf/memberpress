@@ -26,13 +26,15 @@ class Plandalf_Mepr_Events
                 'permission_callback' => '__return_true',
             ]);
 
+            // POST keeps the private id in the body, out of access logs. GET stays for older pages.
             register_rest_route('plandalf/v1', '/purchase-status', [
-                'methods' => 'GET',
+                'methods' => ['GET', 'POST'],
                 'callback' => [self::class, 'purchase_status'],
                 'permission_callback' => '__return_true',
                 'args' => [
                     'invoice' => ['required' => true, 'type' => 'string'],
                     'ref' => ['required' => false, 'type' => 'string'],
+                    'token' => ['required' => false, 'type' => 'string'],
                 ],
             ]);
         });
@@ -102,17 +104,19 @@ class Plandalf_Mepr_Events
      */
     public static function purchase_status(WP_REST_Request $request): WP_REST_Response
     {
-        $invoice = sanitize_text_field((string) $request->get_param('invoice'));
-        $applied = $invoice !== '' && Plandalf_Mepr_Event_Log::invoice_applied($invoice);
-        $body = ['applied' => $applied];
+        if (Plandalf_Mepr_Handoff::over_limit()) {
+            $response = new WP_REST_Response(['error' => 'too many requests'], 429);
+            $response->header('Retry-After', '60');
 
-        $ref = sanitize_text_field((string) $request->get_param('ref'));
-        if ($applied && $ref !== '' && ! is_user_logged_in()) {
-            $link = Plandalf_Mepr_Password_Setup::claim($ref);
-            if ($link) {
-                $body['set_password_url'] = $link;
-            }
+            return $response;
         }
+
+        $invoice = sanitize_text_field((string) $request->get_param('invoice'));
+        $body = Plandalf_Mepr_Handoff::status($invoice, Plandalf_Mepr_Handoff::ref_from(
+            $invoice,
+            sanitize_text_field((string) $request->get_param('ref')),
+            sanitize_text_field((string) $request->get_param('token'))
+        ));
 
         $response = new WP_REST_Response($body, 200);
         $response->header('Cache-Control', 'no-store');

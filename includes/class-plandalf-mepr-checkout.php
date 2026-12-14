@@ -138,7 +138,7 @@ class Plandalf_Mepr_Checkout
 
         return '<section class="plandalf-mepr-pending" style="max-width:560px;margin:12vh auto 0;padding:0 24px;text-align:center">'
             .'<h2 style="font-size:28px;margin:0 0 12px">'.esc_html__('Thank you for your purchase', 'plandalf-memberpress').'</h2>'
-            .'<p style="font-size:16px;line-height:1.6;color:#4b5563;margin:0">'.esc_html__('We are activating your membership. You will be taken to choose a password automatically.', 'plandalf-memberpress').'</p>'
+            .'<p style="font-size:16px;line-height:1.6;color:#4b5563;margin:0">'.esc_html__('We are activating your membership. Keep this page open and we\'ll take you to the next step.', 'plandalf-memberpress').'</p>'
             .'</section>';
     }
 
@@ -176,6 +176,9 @@ class Plandalf_Mepr_Checkout
             'identity' => $identity,
             'memberships' => (object) self::$offers,
             'statusUrl' => rest_url('plandalf/v1/purchase-status'),
+            'claimUrl' => rest_url('plandalf/v1/claim-purchase'),
+            // Without the REST nonce WordPress treats these requests as signed out.
+            'restNonce' => $waiting && $user->exists() ? wp_create_nonce('wp_rest') : null,
             'waitingFor' => $waiting ? sanitize_text_field(wp_unslash($_GET['plandalf_invoice'])) : null,
             'ref' => $waiting && isset($_GET['plandalf_ref']) ? sanitize_text_field(wp_unslash($_GET['plandalf_ref'])) : null,
             'i18n' => [
@@ -184,6 +187,12 @@ class Plandalf_Mepr_Checkout
                 'setPassword' => __('Your membership is active. Taking you to choose your password…', 'plandalf-memberpress'),
                 'slow' => __('Your payment was recorded. Membership activation is taking longer than expected. Check again, or contact the site with your invoice number. Do not pay again.', 'plandalf-memberpress'),
                 'retry' => __('Check membership status', 'plandalf-memberpress'),
+                'logIn' => __('Your membership is active. Taking you to log in…', 'plandalf-memberpress'),
+                'claim' => __('You are signed in with a different account from the email used at checkout.', 'plandalf-memberpress'),
+                'claimButton' => __('Add this purchase to my account', 'plandalf-memberpress'),
+                'claimFailed' => __('This purchase could not be moved. Contact the site with your invoice number.', 'plandalf-memberpress'),
+                'switch' => __('This purchase belongs to another account. Log out and sign in with the email you used at checkout.', 'plandalf-memberpress'),
+                'switchButton' => __('Switch account', 'plandalf-memberpress'),
             ],
         ];
 

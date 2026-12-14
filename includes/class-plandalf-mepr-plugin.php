@@ -30,6 +30,7 @@ class Plandalf_Mepr_Plugin
 
         Plandalf_Mepr_Events::register();
         Plandalf_Mepr_Password_Setup::register();
+        Plandalf_Mepr_Handoff::register();
         Plandalf_Mepr_Links::register();
         Plandalf_Mepr_Admin::register();
         Plandalf_Mepr_Membership_Tab::register();

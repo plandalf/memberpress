@@ -21,7 +21,7 @@ class Plandalf_Mepr_Password_Setup
 
     private const HOLD = 'plandalf_mepr_setup_';
 
-    private const META_REDIRECT = '_plandalf_after_password';
+    public const META_REDIRECT = '_plandalf_after_password';
 
     /** Set while a Plandalf-created member sets their first password. */
     private static bool $first_password = false;
@@ -98,8 +98,8 @@ class Plandalf_Mepr_Password_Setup
 
         set_transient(self::key($invoice_id), ['user_id' => $user_id, 'link' => $link], self::TTL_SECONDS);
 
-        $destination = (string) ($membership->access_url ?: '');
-        update_user_meta($user_id, self::META_REDIRECT, $destination !== '' ? $destination : MeprOptions::fetch()->account_page_url());
+        $destination = Plandalf_Mepr_Handoff::destination(['number' => '', 'user_id' => $user_id, 'membership_id' => (int) $membership->ID]);
+        update_user_meta($user_id, self::META_REDIRECT, $destination);
     }
 
     /** The set-password link for this purchase, once. */
@@ -164,7 +164,7 @@ class Plandalf_Mepr_Password_Setup
     /** The thank-you URL carries the invoice id; don't leak it to other sites. */
     public static function no_referrer(): void
     {
-        if (isset($_GET['plandalf_ref'])) {
+        if (isset($_GET['plandalf_ref']) || isset($_GET['plandalf_invoice'])) {
             echo '<meta name="referrer" content="no-referrer" />'."\n";
         }
     }
