@@ -3,7 +3,7 @@
 Sell MemberPress memberships through Plandalf checkout. The plugin connects to
 Plandalf's public API and receives signed purchase events to grant membership access.
 
-[Download v0.3.0](https://github.com/plandalf/memberpress/releases/tag/v0.3.0) · [Setup guide](https://plandalf.com/docs/websites/memberpress) · [Integration overview](https://plandalf.com/platforms/memberpress)
+[Download v0.3.1](https://github.com/plandalf/memberpress/releases/tag/v0.3.1) · [Setup guide](https://plandalf.com/docs/websites/memberpress) · [Integration overview](https://plandalf.com/platforms/memberpress)
 
 **Early access:** set it up on a staging site first, and replace a live checkout only after your own test purchase and member access check pass.
 
@@ -32,6 +32,7 @@ Version 0.1.0 used the legacy API-key flow; 0.1.0 sites must reconnect after upd
 - Applies signed purchase events and records the corresponding MemberPress transactions.
 - Handles subscription renewal, cancellation and refund events, with duplicate-delivery protection.
 - Provides new buyers with a password-setup handoff after membership fulfilment.
+- Copies MemberPress coupons to Plandalf discounts, so their codes work at Plandalf checkout.
 
 ## Checkout on another site
 
@@ -120,10 +121,10 @@ JavaScript tests and packaging; it does not install the commercial MemberPress p
 
 ## Release status
 
-Version 0.3.0 is an early-access release. The hosted Plandalf deployment includes site
-connection, catalog links, subscription and webhook APIs. Before replacing a live
-checkout, complete a test purchase, password setup, email delivery and protected-content
-access check on your own staging site.
+Version 0.3.1 is an early-access release. The hosted Plandalf deployment includes site
+connection, catalog links, linked discounts, subscription and webhook APIs. Before
+replacing a live checkout, complete a test purchase, password setup, email delivery and
+protected-content access check on your own staging site.
 
 Campaign mappings currently report `checkout_enabled: false`; timer-driven membership
 pricing is not ready. The plugin skips post-payment upsell pages. Existing MemberPress
