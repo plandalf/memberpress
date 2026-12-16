@@ -4,7 +4,7 @@ Tags: memberpress, checkout, memberships, order bumps, subscriptions
 Requires at least: 6.4
 Tested up to: 7.1
 Requires PHP: 8.2
-Stable tag: 0.3.0
+Stable tag: 0.3.1
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -63,13 +63,20 @@ They keep billing as before. Plandalf handles new purchases, so both can run sid
 
 = Do MemberPress coupons work? =
 
-No. Create discounts in Plandalf, where they can also carry a deadline, a usage limit or a minimum order.
+Yes, on memberships linked to a Plandalf price. Keep editing coupons in MemberPress: each save copies the coupon to Plandalf, and Plandalf > Coupons > Sync all coupons copies the ones you already have. A coupon that changes the trial, or takes a different amount off the first payment than off renewals, stays MemberPress-only; its Plandalf column says why.
 
 = What does deleting the plugin remove? =
 
 Its settings, event log and schedule, and this site's event endpoint in Plandalf. Members, transactions and subscriptions in MemberPress stay.
 
 == Changelog ==
+
+= 0.3.1 =
+* New: MemberPress coupons work at Plandalf checkout. Saving a coupon copies it to Plandalf for the prices linked to its memberships, with the same amount off, usage limit and expiry date. Renaming a coupon updates the same Plandalf discount.
+* New: MemberPress > Plandalf > Coupons lists every coupon with its Plandalf status, and Sync all coupons copies the ones you already have. The Coupons list in MemberPress gets a Plandalf column.
+* A coupon that is unpublished, trashed, expired, used up or not started yet is turned off in Plandalf. The daily check syncs every coupon again.
+* Coupons that change the trial, or take a different amount off the first payment than off renewals, stay MemberPress-only.
+* Needs the Plandalf release with linked discounts (plandalf/numi#706).
 
 = 0.3.0 =
 * New: Sell on another website. A checkout on a different site (a marketing site, for example) can send the buyer into their account here after payment. Plandalf signs the checkout's access button link for that purchase; the plugin checks it, then has the buyer set a password, log in or go straight on.

@@ -26,6 +26,7 @@ class Plandalf_Mepr_Admin
         add_action('admin_post_plandalf_mepr_disconnect', [self::class, 'handle_disconnect']);
         add_action('admin_post_plandalf_mepr_checkout', [self::class, 'handle_checkout']);
         add_action('admin_post_plandalf_mepr_create_price', [self::class, 'handle_create_price']);
+        add_action('admin_post_plandalf_mepr_sync_coupons', [self::class, 'handle_sync_coupons']);
         add_filter('plugin_action_links_'.plugin_basename(PLANDALF_MEPR_FILE), [self::class, 'action_links']);
     }
 
@@ -172,6 +173,29 @@ class Plandalf_Mepr_Admin
         self::back($args ?: ['notice' => __('Nothing to create — every membership already has a linked price.', 'plandalf-memberpress')], 'memberships');
     }
 
+    // ── Coupons ─────────────────────────────────────────────────────────────
+
+    /** Push every MemberPress coupon to Plandalf now (saves already sync one at a time). */
+    public static function handle_sync_coupons(): void
+    {
+        self::guard('plandalf_mepr_sync_coupons');
+
+        $result = Plandalf_Mepr_Coupons::sync_all();
+        $args = [
+            'notice' => sprintf(
+                /* translators: 1: coupons that work in Plandalf, 2: coupons that stay MemberPress-only or are off */
+                __('Coupons synced. Working at Plandalf checkout: %1$d. Not in Plandalf: %2$d.', 'plandalf-memberpress'),
+                $result['synced'],
+                $result['off']
+            ),
+        ];
+        if ($result['errors']) {
+            $args['error'] = implode(' ', $result['errors']);
+        }
+
+        self::back($args, 'coupons');
+    }
+
     // ── Page ────────────────────────────────────────────────────────────────
 
     public static function render(): void
@@ -197,6 +221,7 @@ class Plandalf_Mepr_Admin
             <?php self::render_checkout_step($settings, $connected, $has_design); ?>
             <?php self::render_memberships_step($connected && $has_design); ?>
             <?php if ($connected) { ?>
+                <?php self::render_coupons(); ?>
                 <?php self::render_events(); ?>
             <?php } ?>
         </div>
@@ -413,6 +438,38 @@ class Plandalf_Mepr_Admin
             <input type="hidden" name="membership" value="<?php echo (int) $membership_id; ?>" />
             <button type="submit" class="button button-small button-primary"><?php echo esc_html($label); ?></button>
         </form>
+        <?php
+    }
+
+    private static function render_coupons(): void
+    {
+        $coupons = Plandalf_Mepr_Coupons::coupons();
+        ?>
+        <div id="coupons" class="pm-step">
+            <h2><?php esc_html_e('Coupons', 'plandalf-memberpress'); ?></h2>
+            <p class="description" style="max-width:760px"><?php esc_html_e('Keep editing coupons in MemberPress. Each save copies the coupon to Plandalf, so its code works at Plandalf checkout on the prices linked to its memberships.', 'plandalf-memberpress'); ?></p>
+            <form method="post" action="<?php echo esc_url(admin_url('admin-post.php')); ?>">
+                <input type="hidden" name="action" value="plandalf_mepr_sync_coupons">
+                <?php wp_nonce_field('plandalf_mepr_sync_coupons'); ?>
+                <?php submit_button(__('Sync all coupons', 'plandalf-memberpress'), 'secondary', 'submit', false); ?>
+            </form>
+            <?php if ($coupons) { ?>
+                <table class="widefat striped" style="margin-top:16px">
+                    <thead><tr><th><?php esc_html_e('Code', 'plandalf-memberpress'); ?></th><th><?php esc_html_e('In Plandalf', 'plandalf-memberpress'); ?></th></tr></thead>
+                    <tbody>
+                    <?php foreach ($coupons as $post) {
+                        [$label, $detail] = Plandalf_Mepr_Coupons::describe($post->ID); ?>
+                        <tr>
+                            <td><a href="<?php echo esc_url(admin_url('post.php?post='.$post->ID.'&action=edit')); ?>"><?php echo esc_html($post->post_title); ?></a></td>
+                            <td><?php echo esc_html($label); ?><?php if ($detail !== '') { ?><br><span class="description"><?php echo esc_html($detail); ?></span><?php } ?></td>
+                        </tr>
+                    <?php } ?>
+                    </tbody>
+                </table>
+            <?php } else { ?>
+                <p><?php esc_html_e('No MemberPress coupons yet.', 'plandalf-memberpress'); ?></p>
+            <?php } ?>
+        </div>
         <?php
     }
 

@@ -4,7 +4,7 @@
  * Plugin Name:       Plandalf for MemberPress
  * Plugin URI:        https://plandalf.com/platforms/memberpress
  * Description:       Sell MemberPress memberships through Plandalf checkout. Plandalf takes the payment; the plugin grants the membership.
- * Version:           0.3.0
+ * Version:           0.3.1
  * Requires at least: 6.4
  * Requires PHP:      8.2
  * Author:            Plandalf
@@ -13,7 +13,7 @@
  */
 defined('ABSPATH') || exit;
 
-define('PLANDALF_MEPR_VERSION', '0.3.0');
+define('PLANDALF_MEPR_VERSION', '0.3.1');
 define('PLANDALF_MEPR_FILE', __FILE__);
 define('PLANDALF_MEPR_PATH', plugin_dir_path(__FILE__));
 define('PLANDALF_MEPR_URL', plugin_dir_url(__FILE__));
@@ -33,6 +33,7 @@ require_once PLANDALF_MEPR_PATH.'includes/class-plandalf-mepr-membership-tab.php
 require_once PLANDALF_MEPR_PATH.'includes/class-plandalf-mepr-list-columns.php';
 require_once PLANDALF_MEPR_PATH.'includes/class-plandalf-mepr-checkout.php';
 require_once PLANDALF_MEPR_PATH.'includes/class-plandalf-mepr-reconcile.php';
+require_once PLANDALF_MEPR_PATH.'includes/class-plandalf-mepr-coupons.php';
 require_once PLANDALF_MEPR_PATH.'includes/class-plandalf-mepr-plugin.php';
 
 register_activation_hook(__FILE__, ['Plandalf_Mepr_Plugin', 'activate']);

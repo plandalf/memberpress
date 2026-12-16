@@ -136,6 +136,34 @@ class Plandalf_Mepr_Api
         return $this->request('DELETE', 'links/'.$id);
     }
 
+    /**
+     * Create or update the Plandalf discount mirroring a coupon (found by its link).
+     *
+     * @param  array<string, mixed>  $discount
+     * @return array<string, mixed>|WP_Error
+     */
+    public function upsert_discount(array $discount): array|WP_Error
+    {
+        return $this->request('POST', 'discounts', $discount);
+    }
+
+    /**
+     * @param  array<string, string>  $filters
+     * @return array<int, array<string, mixed>>|WP_Error
+     */
+    public function discounts(array $filters = []): array|WP_Error
+    {
+        $response = $this->request('GET', 'discounts'.($filters ? '?'.http_build_query($filters) : ''));
+
+        return is_wp_error($response) ? $response : (array) ($response['data'] ?? []);
+    }
+
+    /** Switch a discount off in Plandalf so its code stops redeeming. */
+    public function delete_discount(string $code): array|WP_Error
+    {
+        return $this->request('DELETE', 'discounts/'.rawurlencode($code));
+    }
+
     /** @return array<string, mixed>|WP_Error */
     public function subscription(string $id, bool $include_recovery = false): array|WP_Error
     {
