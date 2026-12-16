@@ -48,8 +48,9 @@
     url.searchParams.set('plandalf_invoice', number);
     // ReadyLaunch looks up its thank-you transaction with trans_num.
     url.searchParams.set('trans_num', number);
-    // The private invoice id lets a brand-new member go straight to setting a password.
-    url.searchParams.set('plandalf_ref', invoice.ulid);
+    // The private invoice id proves this browser made the purchase. It goes
+    // after # so it never reaches the server's access logs.
+    url.hash = 'plandalf_ref=' + encodeURIComponent(invoice.ulid);
     window.location.assign(url.toString());
   }
 
@@ -72,11 +73,67 @@
   banner.textContent = config.i18n.activating;
   document.body.appendChild(banner);
 
-  // Keep the private invoice id out of the address bar, history and bookmarks.
+  // The private invoice id arrives after # (or, from older links, in the query).
+  var current = new URL(window.location.href);
+  var fragment = new URLSearchParams((current.hash || '').replace(/^#/, ''));
+  var ref = fragment.get('plandalf_ref') || config.ref || current.searchParams.get('plandalf_ref');
+  // Or a signed link from Plandalf, which the server checks instead.
+  var token = fragment.get('plandalf_token');
+
+  function proof() {
+    return token ? { invoice: config.waitingFor, token: token } : { invoice: config.waitingFor, ref: ref };
+  }
+
+  // Keep it out of the address bar, history and bookmarks.
   if (window.history && window.history.replaceState) {
-    var clean = new URL(window.location.href);
-    clean.searchParams.delete('plandalf_ref');
-    window.history.replaceState(null, '', clean.toString());
+    current.searchParams.delete('plandalf_ref');
+    current.hash = '';
+    window.history.replaceState(null, '', current.toString());
+  }
+
+  function headers() {
+    return config.restNonce ? { 'X-WP-Nonce': config.restNonce } : {};
+  }
+
+  function done(text) {
+    banner.textContent = text;
+    banner.style.background = '#065f46';
+  }
+
+  function go(text, url) {
+    done(text);
+    setTimeout(function () { window.location.assign(url); }, 1200);
+  }
+
+  function action(label, onClick) {
+    var button = document.createElement('button');
+    button.type = 'button';
+    button.textContent = label;
+    button.style.cssText = 'display:block;margin-top:10px;padding:6px 10px;border:1px solid currentColor;border-radius:6px;background:transparent;color:inherit;cursor:pointer';
+    button.addEventListener('click', onClick);
+    banner.appendChild(button);
+    return button;
+  }
+
+  function offerClaim() {
+    banner.textContent = config.i18n.claim;
+    var busy = false;
+    action(config.i18n.claimButton, function () {
+      if (busy) return;
+      busy = true;
+      var claimHeaders = headers();
+      claimHeaders['Content-Type'] = 'application/json';
+      fetch(config.claimUrl, { method: 'POST', credentials: 'same-origin', cache: 'no-store', headers: claimHeaders, body: JSON.stringify(proof()) })
+        .then(function (response) { return response.json(); })
+        .catch(function () { return {}; })
+        .then(function (body) {
+          if (body && body.claimed && body.next_url) {
+            go(config.i18n.ready, body.next_url);
+            return;
+          }
+          banner.textContent = config.i18n.claimFailed;
+        });
+    });
   }
 
   var retry = document.createElement('button');
@@ -96,21 +153,34 @@
 
   function poll() {
     checking = true;
-    var url = new URL(config.statusUrl, window.location.href);
-    url.searchParams.set('invoice', config.waitingFor);
-    if (config.ref) {
-      url.searchParams.set('ref', config.ref);
-    }
+    var statusHeaders = headers();
+    statusHeaders['Content-Type'] = 'application/json';
 
-    fetch(url.toString(), { credentials: 'same-origin', cache: 'no-store' })
+    // POST, so the private id stays out of the server's access logs.
+    fetch(config.statusUrl, { method: 'POST', credentials: 'same-origin', cache: 'no-store', headers: statusHeaders, body: JSON.stringify(proof()) })
       .then(function (response) { return response.json(); })
       .catch(function () { return {}; })
       .then(function (body) {
         checking = false;
         if (body && body.set_password_url) {
-          banner.textContent = config.i18n.setPassword;
-          banner.style.background = '#065f46';
-          setTimeout(function () { window.location.assign(body.set_password_url); }, 1200);
+          go(config.i18n.setPassword, body.set_password_url);
+          return;
+        }
+        if (body && body.next_url) {
+          go(config.i18n.ready, body.next_url);
+          return;
+        }
+        if (body && body.login_url) {
+          go(config.i18n.logIn, body.login_url);
+          return;
+        }
+        if (body && body.claim && config.claimUrl) {
+          offerClaim();
+          return;
+        }
+        if (body && body.switch_url) {
+          banner.textContent = config.i18n['switch'];
+          action(config.i18n.switchButton, function () { window.location.assign(body.switch_url); });
           return;
         }
         if (body && body.applied) {

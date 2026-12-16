@@ -3,7 +3,7 @@
 Sell MemberPress memberships through Plandalf checkout. The plugin connects to
 Plandalf's public API and receives signed purchase events to grant membership access.
 
-[Download v0.2.2](https://github.com/plandalf/memberpress/releases/tag/v0.2.2) · [Setup guide](https://plandalf.com/docs/websites/memberpress) · [Integration overview](https://plandalf.com/platforms/memberpress)
+[Download v0.3.0](https://github.com/plandalf/memberpress/releases/tag/v0.3.0) · [Setup guide](https://plandalf.com/docs/websites/memberpress) · [Integration overview](https://plandalf.com/platforms/memberpress)
 
 **Early access:** set it up on a staging site first, and replace a live checkout only after your own test purchase and member access check pass.
 
@@ -32,6 +32,39 @@ Version 0.1.0 used the legacy API-key flow; 0.1.0 sites must reconnect after upd
 - Applies signed purchase events and records the corresponding MemberPress transactions.
 - Handles subscription renewal, cancellation and refund events, with duplicate-delivery protection.
 - Provides new buyers with a password-setup handoff after membership fulfilment.
+
+## Checkout on another site
+
+Buyers can pay on a different site (a marketing domain, for example) and get their membership here. In the Plandalf checkout editor, set the access button on the checkout's last page to **Link Type → Member account (after purchase)**, or leave an External URL button empty. After payment Plandalf gives that button a signed link for the purchase:
+
+```
+https://members.example.com/?plandalf_handoff=<invoice number>#plandalf_token=<payload>.<signature>
+```
+
+The plugin checks the signature against this site's event secret, the site, the invoice and the one-hour expiry, then forwards the buyer to the MemberPress thank-you page. Sites that redirect with their own script can still send the buyer there themselves:
+
+```js
+document.addEventListener('plandalf:purchase', function (event) {
+  var invoice = event.detail.invoice || {};
+  var url = new URL('https://members.example.com/thank-you/');
+  url.searchParams.set('plandalf_invoice', invoice.invoice_number);
+  url.searchParams.set('trans_num', invoice.invoice_number);
+  url.hash = 'plandalf_ref=' + encodeURIComponent(invoice.ulid);
+  window.location.assign(url.toString());
+});
+```
+
+The invoice's private id goes after `#`, so it never appears in this site's access logs. The thank-you page then sends the buyer on:
+
+| Buyer | Next step |
+|---|---|
+| New email | Choose a password, then the membership's Access URL |
+| Existing account, signed out | Log in, then the Access URL |
+| Signed in as the buyer | The Access URL |
+| Signed in with another account, and checkout made a new one | Option to add the purchase to the signed-in account |
+| Signed in with an unrelated account | Option to switch account |
+
+A matching checkout email never logs anyone in. To make buyers fill in a form before anything else, see `docs/examples/required-form-gate.php`.
 
 MemberPress continues to manage protected content, membership rules and member accounts. Payments use the processor connected to Plandalf.
 
@@ -87,7 +120,7 @@ JavaScript tests and packaging; it does not install the commercial MemberPress p
 
 ## Release status
 
-Version 0.2.2 is an early-access release. The hosted Plandalf deployment includes site
+Version 0.3.0 is an early-access release. The hosted Plandalf deployment includes site
 connection, catalog links, subscription and webhook APIs. Before replacing a live
 checkout, complete a test purchase, password setup, email delivery and protected-content
 access check on your own staging site.

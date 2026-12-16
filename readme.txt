@@ -4,7 +4,7 @@ Tags: memberpress, checkout, memberships, order bumps, subscriptions
 Requires at least: 6.4
 Tested up to: 7.1
 Requires PHP: 8.2
-Stable tag: 0.2.2
+Stable tag: 0.3.0
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -70,6 +70,12 @@ No. Create discounts in Plandalf, where they can also carry a deadline, a usage 
 Its settings, event log and schedule, and this site's event endpoint in Plandalf. Members, transactions and subscriptions in MemberPress stay.
 
 == Changelog ==
+
+= 0.3.0 =
+* New: Sell on another website. A checkout on a different site (a marketing site, for example) can send the buyer into their account here after payment. Plandalf signs the checkout's access button link for that purchase; the plugin checks it, then has the buyer set a password, log in or go straight on.
+* New: A buyer who was signed in when the checkout made a fresh account can add the purchase to the signed-in account.
+* New: docs/examples/required-form-gate.php sends members who bought through Plandalf to a required Gravity Forms form until they submit it.
+* Status checks on the thank-you page send the invoice in the request body and are rate-limited.
 
 = 0.2.2 =
 * Fix: Deleting the plugin while it was connected failed with an error. It now removes the site's event address in Plandalf and its own settings.

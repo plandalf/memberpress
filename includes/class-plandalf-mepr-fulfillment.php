@@ -15,7 +15,7 @@ defined('ABSPATH') || exit;
  */
 class Plandalf_Mepr_Fulfillment
 {
-    private const SEPARATOR = ':';
+    public const SEPARATOR = ':';
 
     private static bool $processing = false;
 
@@ -156,6 +156,10 @@ class Plandalf_Mepr_Fulfillment
 
         if (! $granted) {
             return [Plandalf_Mepr_Event_Log::IGNORED, __('Renewal for a subscription this site does not know.', 'plandalf-memberpress')];
+        }
+
+        if (! $is_renewal) {
+            Plandalf_Mepr_Handoff::remember((string) ($invoice['id'] ?? ''), $number, $user, $lines[0]['membership']);
         }
 
         return [Plandalf_Mepr_Event_Log::APPLIED, sprintf(
