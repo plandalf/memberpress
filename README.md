@@ -3,7 +3,7 @@
 Sell MemberPress memberships through Plandalf checkout. The plugin connects to
 Plandalf's public API and receives signed purchase events to grant membership access.
 
-[Download v0.2.2](https://github.com/plandalf/memberpress/releases/tag/v0.2.2) · [Setup guide](https://plandalf.com/docs/websites/memberpress) · [Integration overview](https://plandalf.com/platforms/memberpress)
+[Download v0.3.0](https://github.com/plandalf/memberpress/releases/tag/v0.3.0) · [Setup guide](https://plandalf.com/docs/websites/memberpress) · [Integration overview](https://plandalf.com/platforms/memberpress)
 
 **Early access:** set it up on a staging site first, and replace a live checkout only after your own test purchase and member access check pass.
 
@@ -35,7 +35,13 @@ Version 0.1.0 used the legacy API-key flow; 0.1.0 sites must reconnect after upd
 
 ## Checkout on another site
 
-Buyers can pay on a different site (a marketing domain, for example) and get their membership here. After payment, that site sends the buyer to this site's MemberPress thank-you page:
+Buyers can pay on a different site (a marketing domain, for example) and get their membership here. In the Plandalf checkout editor, set the access button on the checkout's last page to **Link Type → Member account (after purchase)**, or leave an External URL button empty. After payment Plandalf gives that button a signed link for the purchase:
+
+```
+https://members.example.com/?plandalf_handoff=<invoice number>#plandalf_token=<payload>.<signature>
+```
+
+The plugin checks the signature against this site's event secret, the site, the invoice and the one-hour expiry, then forwards the buyer to the MemberPress thank-you page. Sites that redirect with their own script can still send the buyer there themselves:
 
 ```js
 document.addEventListener('plandalf:purchase', function (event) {
@@ -114,7 +120,7 @@ JavaScript tests and packaging; it does not install the commercial MemberPress p
 
 ## Release status
 
-Version 0.2.2 is an early-access release. The hosted Plandalf deployment includes site
+Version 0.3.0 is an early-access release. The hosted Plandalf deployment includes site
 connection, catalog links, subscription and webhook APIs. Before replacing a live
 checkout, complete a test purchase, password setup, email delivery and protected-content
 access check on your own staging site.
