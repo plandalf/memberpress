@@ -290,7 +290,7 @@ class Plandalf_Mepr_Handoff
          *
          * @param  string  $address
          */
-        $address = (string) apply_filters('plandalf_mepr_client_ip', (string) ($_SERVER['REMOTE_ADDR'] ?? ''));
+        $address = (string) apply_filters('plandalf_mepr_client_ip', sanitize_text_field(wp_unslash($_SERVER['REMOTE_ADDR'] ?? '')));
         $key = self::RATE.hash('sha256', $address);
         $count = (int) get_transient($key) + 1;
         set_transient($key, $count, self::RATE_WINDOW);
@@ -312,7 +312,7 @@ class Plandalf_Mepr_Handoff
 
         global $wpdb;
         $mepr_db = new MeprDb;
-        $all = array_map('intval', $wpdb->get_col($wpdb->prepare("SELECT id FROM {$mepr_db->transactions} WHERE user_id = %d", $from->ID)));
+        $all = array_map('intval', $wpdb->get_col($wpdb->prepare("SELECT id FROM %i WHERE user_id = %d", $mepr_db->transactions, $from->ID)));
         $ours = array_map(static fn ($txn) => (int) $txn->id, self::purchase_records($handoff, (int) $from->ID)[0]);
         sort($all);
         sort($ours);
@@ -346,7 +346,8 @@ class Plandalf_Mepr_Handoff
 
         foreach ($subscriptions as $subscription) {
             $ids = $wpdb->get_col($wpdb->prepare(
-                "SELECT id FROM {$mepr_db->transactions} WHERE subscription_id = %d AND user_id = %d",
+                "SELECT id FROM %i WHERE subscription_id = %d AND user_id = %d",
+                $mepr_db->transactions,
                 $subscription->id,
                 $user_id
             ));

@@ -29,10 +29,9 @@ class Plandalf_Mepr_Event_Log
         global $wpdb;
         require_once ABSPATH.'wp-admin/includes/upgrade.php';
 
-        $table = self::table();
         $charset = $wpdb->get_charset_collate();
 
-        dbDelta("CREATE TABLE {$table} (
+        dbDelta($wpdb->prepare("CREATE TABLE %i (
             id bigint(20) unsigned NOT NULL AUTO_INCREMENT,
             event_id varchar(64) NOT NULL,
             type varchar(64) NOT NULL,
@@ -45,14 +44,15 @@ class Plandalf_Mepr_Event_Log
             UNIQUE KEY event_id (event_id),
             KEY invoice (invoice),
             KEY received_at (received_at)
-        ) {$charset};");
+        )", self::table())." {$charset};");
     }
 
     /** @return array<string, mixed>|null */
     public static function find(string $event_id): ?array
     {
         global $wpdb;
-        $row = $wpdb->get_row($wpdb->prepare('SELECT * FROM '.self::table().' WHERE event_id = %s', $event_id), ARRAY_A);
+        // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching -- Check the latest event status before replaying a webhook.
+        $row = $wpdb->get_row($wpdb->prepare('SELECT * FROM %i WHERE event_id = %s', self::table(), $event_id), ARRAY_A);
 
         return $row ?: null;
     }
@@ -73,6 +73,7 @@ class Plandalf_Mepr_Event_Log
             // Keep a durable invoice marker without retaining buyer details.
             $event['data']['object'] = array_intersect_key($object, array_flip(['object', 'id', 'number', 'refunded']));
         }
+        // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching -- Record the result in the plugin event table.
         $saved = $wpdb->replace(self::table(), [
             'event_id' => (string) ($event['id'] ?? ''),
             'type' => (string) ($event['type'] ?? ''),
@@ -116,8 +117,10 @@ class Plandalf_Mepr_Event_Log
             return [];
         }
 
+        // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching -- Match paid and refunded events against the current log.
         $rows = $wpdb->get_col($wpdb->prepare(
-            'SELECT payload FROM '.self::table().' WHERE type = %s AND invoice = %s AND status IN (%s, %s) ORDER BY id',
+            'SELECT payload FROM %i WHERE type = %s AND invoice = %s AND status IN (%s, %s) ORDER BY id',
+            self::table(),
             $type, $number, $statuses[0], $statuses[1]
         ));
         $events = [];
@@ -139,8 +142,10 @@ class Plandalf_Mepr_Event_Log
     {
         global $wpdb;
 
+        // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching -- Check for payments applied since the last status request.
         return (bool) $wpdb->get_var($wpdb->prepare(
-            'SELECT 1 FROM '.self::table().' WHERE invoice = %s AND status = %s AND type = %s LIMIT 1',
+            'SELECT 1 FROM %i WHERE invoice = %s AND status = %s AND type = %s LIMIT 1',
+            self::table(),
             $invoice,
             self::APPLIED,
             'invoice.paid'
@@ -152,8 +157,10 @@ class Plandalf_Mepr_Event_Log
     {
         global $wpdb;
 
+        // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching -- Show the latest events in the admin log.
         return (array) $wpdb->get_results($wpdb->prepare(
-            'SELECT id, event_id, type, invoice, status, message, received_at FROM '.self::table().' ORDER BY id DESC LIMIT %d',
+            'SELECT id, event_id, type, invoice, status, message, received_at FROM %i ORDER BY id DESC LIMIT %d',
+            self::table(),
             $limit
         ), ARRAY_A);
     }
@@ -161,8 +168,10 @@ class Plandalf_Mepr_Event_Log
     public static function prune(int $keep_days = 90): void
     {
         global $wpdb;
+        // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching -- Prune the plugin table while retaining refund markers.
         $wpdb->query($wpdb->prepare(
-            'DELETE FROM '.self::table().' WHERE received_at < %s AND NOT (type = %s AND status IN (%s, %s))',
+            'DELETE FROM %i WHERE received_at < %s AND NOT (type = %s AND status IN (%s, %s))',
+            self::table(),
             gmdate('Y-m-d H:i:s', time() - $keep_days * DAY_IN_SECONDS),
             'invoice.refunded', self::WAITING, self::APPLIED
         ));

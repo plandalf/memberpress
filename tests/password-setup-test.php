@@ -4,7 +4,7 @@ defined('ABSPATH') || exit(1);
 
 use Plandalf_Test as T;
 
-T::add('password: a new member gets one set-password link — emailed and handed to the thank-you page once', function () {
+T::add('password: a new member gets one set-password link – emailed and handed to the thank-you page once', function () {
     T::connect();
     $membership = T::membership('Gold', 29);
     $invoice = T::invoice($membership);

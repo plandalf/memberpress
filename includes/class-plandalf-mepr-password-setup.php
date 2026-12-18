@@ -12,7 +12,7 @@ defined('ABSPATH') || exit;
  * access doesn't depend on the site's email delivery.
  *
  * The link is handed out once, within 30 minutes, to whoever presents the
- * purchase's Plandalf invoice id — a random ULID only the buyer's browser
+ * purchase's Plandalf invoice id – a random ULID only the buyer's browser
  * receives from checkout (not the sequential invoice number).
  */
 class Plandalf_Mepr_Password_Setup
@@ -36,7 +36,7 @@ class Plandalf_Mepr_Password_Setup
 
         // MemberPress emails the admin "Password Lost/Changed" whenever its
         // set-password form is used. For a member who just bought through
-        // Plandalf that's one pointless email per sale, so drop it — only then.
+        // Plandalf that's one pointless email per sale, so drop it – only then.
         add_filter('mepr-validate-reset-password', [self::class, 'watch_reset'], 99);
         add_filter('mepr_admin_pw_reset_title', [self::class, 'mark_admin_email'], 99);
         add_filter('pre_wp_mail', [self::class, 'drop_admin_email'], 1, 2);
@@ -130,7 +130,7 @@ class Plandalf_Mepr_Password_Setup
         $subject = MeprHooks::apply_filters(
             'mepr_set_new_password_title',
             /* translators: %s: site name */
-            sprintf(__('[%s] Set Your New Password', 'memberpress'), $locals['mepr_blogname'])
+            sprintf(__('[%s] Set Your New Password', 'plandalf-memberpress'), $locals['mepr_blogname'])
         );
 
         ob_start();

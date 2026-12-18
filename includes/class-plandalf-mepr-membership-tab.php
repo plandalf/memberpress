@@ -102,7 +102,7 @@ class Plandalf_Mepr_Membership_Tab
             <td>
                 <strong><?php echo esc_html(($price['product']['name'] ?? '') ?: ($price['name'] ?? '')); ?></strong>
                 <?php if (! empty($price['name']) && ($price['product']['name'] ?? '') !== $price['name']) { ?>
-                    — <?php echo esc_html($price['name']); ?>
+                    – <?php echo esc_html($price['name']); ?>
                 <?php } ?>
                 <br /><span class="description"><?php echo esc_html(self::terms($price)); ?></span>
                 <?php if ($product_key !== '') { ?>
@@ -136,13 +136,13 @@ class Plandalf_Mepr_Membership_Tab
         <p>
             <?php if (! is_wp_error($prices)) { ?>
                 <select name="plandalf_link_price" style="min-width:320px">
-                    <option value=""><?php esc_html_e('— Link an existing Plandalf price —', 'plandalf-memberpress'); ?></option>
+                    <option value=""><?php esc_html_e('– Link an existing Plandalf price –', 'plandalf-memberpress'); ?></option>
                     <?php foreach ($prices as $price) { ?>
                         <?php if (in_array((int) $price['id'], $linked_ids, true)) {
                             continue;
                         } ?>
                         <option value="<?php echo (int) $price['id']; ?>">
-                            <?php echo esc_html(trim(($price['product']['name'] ?? '').' — '.($price['name'] ?? ''), ' —').' · '.self::terms($price)); ?>
+                            <?php echo esc_html(trim(($price['product']['name'] ?? '').' – '.($price['name'] ?? ''), ' –').' · '.self::terms($price)); ?>
                         </option>
                     <?php } ?>
                 </select>
@@ -219,7 +219,7 @@ class Plandalf_Mepr_Membership_Tab
                 <td>
                     <?php if ($offers === null) { ?>
                         <?php echo esc_html($site['checkout_offer_name'] ?: __('Not chosen yet', 'plandalf-memberpress')); ?>
-                        <span class="description">— <?php esc_html_e('the site-wide design.', 'plandalf-memberpress'); ?></span>
+                        <span class="description">– <?php esc_html_e('the site-wide design.', 'plandalf-memberpress'); ?></span>
                         <a href="<?php echo esc_url(add_query_arg('plandalf_design', '1')); ?>"><?php esc_html_e('Use a different design for this membership', 'plandalf-memberpress'); ?></a>
                     <?php } elseif (is_wp_error($offers)) { ?>
                         <span style="color:#b32d2e"><?php echo esc_html($offers->get_error_message()); ?></span>

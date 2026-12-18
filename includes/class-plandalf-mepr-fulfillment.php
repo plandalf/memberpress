@@ -241,10 +241,11 @@ class Plandalf_Mepr_Fulfillment
         $mepr_db = new MeprDb;
         $synthetic = 'renewal:'.$sub->subscr_id.':'.$period_end;
         $ids = $wpdb->get_col($wpdb->prepare(
-            "SELECT id FROM {$mepr_db->transactions}
+            "SELECT id FROM %i
              WHERE trans_num = %s AND subscription_id = %d AND user_id = %d
                AND product_id = %d AND gateway = %s AND txn_type = %s
                AND status IN (%s, %s)",
+            $mepr_db->transactions,
             $synthetic, $sub->id, $sub->user_id, $sub->product_id, $gateway->id,
             MeprTransaction::$payment_str, MeprTransaction::$complete_str, MeprTransaction::$refunded_str
         ));
@@ -271,7 +272,7 @@ class Plandalf_Mepr_Fulfillment
     private static function invoice_refunded(array $invoice): array
     {
         if (($invoice['refunded'] ?? false) !== true) {
-            return [Plandalf_Mepr_Event_Log::IGNORED, __('Partial refund — membership left active.', 'plandalf-memberpress')];
+            return [Plandalf_Mepr_Event_Log::IGNORED, __('Partial refund – membership left active.', 'plandalf-memberpress')];
         }
 
         $buyer = self::existing_buyer($invoice);
@@ -292,6 +293,7 @@ class Plandalf_Mepr_Fulfillment
         }
 
         return $refunded
+            /* translators: %d: Number of refunded transactions. */
             ? [Plandalf_Mepr_Event_Log::APPLIED, sprintf(_n('%d transaction refunded.', '%d transactions refunded.', $refunded, 'plandalf-memberpress'), $refunded)]
             : ($transactions
                 ? [Plandalf_Mepr_Event_Log::APPLIED, __('Matching transactions are already refunded.', 'plandalf-memberpress')]
@@ -458,15 +460,17 @@ class Plandalf_Mepr_Fulfillment
         }
 
         $mepr_db = new MeprDb;
-        $where = $exact ? 'trans_num = %s' : '(trans_num = %s OR trans_num LIKE %s)';
-        $args = $exact ? [$number] : [$number, $wpdb->esc_like($number.self::SEPARATOR).'%'];
-        if ($user_id !== null) {
-            $where .= ' AND user_id = %d';
-            $args[] = $user_id;
-        }
         $ids = $wpdb->get_col($wpdb->prepare(
-            "SELECT id FROM {$mepr_db->transactions} WHERE {$where} ORDER BY id",
-            ...$args
+            "SELECT id FROM %i
+             WHERE (trans_num = %s OR (%d = 0 AND trans_num LIKE %s))
+               AND (%d = 1 OR user_id = %d)
+             ORDER BY id",
+            $mepr_db->transactions,
+            $number,
+            (int) $exact,
+            $wpdb->esc_like($number.self::SEPARATOR).'%',
+            (int) ($user_id === null),
+            $user_id ?? 0
         ));
 
         return array_map(static fn ($id) => new MeprTransaction((int) $id), $ids);
@@ -482,7 +486,8 @@ class Plandalf_Mepr_Fulfillment
 
         $mepr_db = new MeprDb;
         $ids = $wpdb->get_col($wpdb->prepare(
-            "SELECT id FROM {$mepr_db->subscriptions} WHERE subscr_id = %s OR subscr_id LIKE %s ORDER BY id",
+            "SELECT id FROM %i WHERE subscr_id = %s OR subscr_id LIKE %s ORDER BY id",
+            $mepr_db->subscriptions,
             $subscription_id,
             $wpdb->esc_like($subscription_id.self::SEPARATOR).'%'
         ));

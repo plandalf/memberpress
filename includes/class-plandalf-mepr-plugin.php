@@ -64,11 +64,14 @@ class Plandalf_Mepr_Plugin
         ];
         $period = $terms['interval_count'] === 1 ? $periods[$terms['interval']] : $terms['interval_count'].' '.$periods[$terms['interval']];
         $amount = strtoupper($terms['currency']).' '.number_format_i18n($terms['base_amount'] / (10 ** $terms['minor_unit']), $terms['minor_unit']);
+        /* translators: 1: Currency and base amount, 2: Billing period. */
         $label = sprintf(__('Initial Plandalf base price: %1$s / %2$s. Final charges, discounts and tax are shown on your Plandalf invoices.', 'plandalf-memberpress'), $amount, $period);
         if (is_int($terms['trial_end'] ?? null) && $terms['trial_end'] > 0) {
+            /* translators: %s: Trial end date and time in UTC. */
             $label .= ' '.sprintf(__('Initial trial end: %s UTC.', 'plandalf-memberpress'), gmdate('Y-m-d H:i', $terms['trial_end']));
         }
         if (is_int($terms['cancel_at'] ?? null) && $terms['cancel_at'] > 0) {
+            /* translators: %s: Original subscription end date and time in UTC. */
             $label .= ' '.sprintf(__('Originally scheduled to end: %s UTC.', 'plandalf-memberpress'), gmdate('Y-m-d H:i', $terms['cancel_at']));
         }
 
@@ -109,7 +112,7 @@ class Plandalf_Mepr_Plugin
     }
 
     /**
-     * MemberPress's own signup form must never offer the Plandalf method —
+     * MemberPress's own signup form must never offer the Plandalf method –
      * Plandalf memberships are bought through Plandalf checkout.
      *
      * @param  array<int, string>  $payment_method_ids

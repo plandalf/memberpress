@@ -1,7 +1,7 @@
 <?php
 
 /**
- * Plandalf for MemberPress — test suite.
+ * Plandalf for MemberPress – test suite.
  *
  * Runs against a real WordPress + MemberPress install. Every test runs inside
  * a database transaction that is rolled back afterwards, Plandalf's API is

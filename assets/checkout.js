@@ -1,5 +1,5 @@
 /**
- * Plandalf for MemberPress — front end glue.
+ * Plandalf for MemberPress – front end glue.
  *
  * 1. Identify the logged-in member to Plandalf (signed server-side).
  * 2. When a Plandalf checkout completes, send the buyer to the MemberPress
