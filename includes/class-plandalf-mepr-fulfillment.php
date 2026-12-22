@@ -4,8 +4,8 @@ defined('ABSPATH') || exit;
 
 /**
  * Applies verified Plandalf events to MemberPress, using MemberPress's own
- * gateway helpers (record_create_sub, record_sub_payment,
- * record_one_time_payment) so upgrades, grace periods, welcome emails and
+ * gateway helpers (record_create_sub, record_one_time_payment) and our copy of
+ * its renewal recorder (record_plandalf_payment) so upgrades, grace periods, welcome emails and
  * receipts behave exactly as they do for MemberPress's built-in gateways.
  *
  * Numbering:
@@ -98,6 +98,7 @@ class Plandalf_Mepr_Fulfillment
         }
         $user = self::resolve_user($invoice, $event, $lines[0]['membership']);
         $number = (string) ($invoice['number'] ?? $invoice['id']);
+        $currency = (string) ($invoice['currency'] ?? '');
         $granted = [];
 
         foreach ($lines as $line) {
@@ -114,7 +115,7 @@ class Plandalf_Mepr_Fulfillment
                     if ($is_renewal) {
                         continue;
                     }
-                    $sub = self::create_subscription($gateway, $user, $membership, $subscr_id, $trial_end, $trans_num, $line['initial_billing_terms'] ?? null);
+                    $sub = self::create_subscription($gateway, $user, $membership, $subscr_id, $trial_end, $trans_num, $line['initial_billing_terms'] ?? null, $currency);
                 }
 
                 if ($trial_end !== null) {
@@ -127,7 +128,7 @@ class Plandalf_Mepr_Fulfillment
                     $period_end = (int) ($subscription['current_period_end'] ?? 0);
                     $recovered = $is_renewal && self::identify_recovered_payment($gateway, $sub, $period_end, $trans_num);
                     if (! $recovered) {
-                        self::extend_to($gateway, $sub, $period_end, $trans_num, $amount);
+                        self::extend_to($gateway, $sub, $period_end, $trans_num, $amount, $currency);
                     }
                 }
             } elseif (! self::transaction_for_invoice($trans_num, (int) $user->ID, true)) {
@@ -138,6 +139,7 @@ class Plandalf_Mepr_Fulfillment
                 $txn->txn_type = MeprTransaction::$payment_str;
                 $txn->status = MeprTransaction::$pending_str;
                 $txn->set_gross($amount);
+                self::set_currency($txn, $currency);
                 $gateway->record_one_time_payment($txn, $trans_num);
             }
 
@@ -350,7 +352,7 @@ class Plandalf_Mepr_Fulfillment
             || ! is_int($invoice['subscription']['current_period_end'] ?? null)
             || $invoice['subscription']['current_period_end'] <= 0
             || ! is_bool($invoice['refunded'] ?? null)
-            || strtolower((string) ($invoice['currency'] ?? '')) !== strtolower((string) MeprOptions::fetch()->currency_code)
+            || strtolower((string) ($invoice['currency'] ?? '')) !== self::currency_of($sub)
             || strcasecmp((string) ($invoice['customer']['email'] ?? ''), $user->user_email) !== 0
             || (! empty($invoice['customer']['external_id']) && $invoice['customer']['external_id'] !== 'wp:'.$user->ID)) {
             return 'unresolved';
@@ -404,7 +406,7 @@ class Plandalf_Mepr_Fulfillment
         return ! $invoice['refunded'] && count(self::transactions_for_invoice($number, (int) $user->ID)) > count($before) ? 'renewed' : 'checked';
     }
 
-    public static function extend_to(MeprPlandalfGateway $gateway, MeprSubscription $sub, int $period_end, string $trans_num, ?float $amount = null): bool
+    public static function extend_to(MeprPlandalfGateway $gateway, MeprSubscription $sub, int $period_end, string $trans_num, ?float $amount = null, string $currency = ''): bool
     {
         if (self::transaction_for_invoice($trans_num, (int) $sub->user_id, true)) {
             return false;
@@ -420,15 +422,35 @@ class Plandalf_Mepr_Fulfillment
             return false;
         }
 
-        $gateway->record_sub_payment(
+        $gateway->record_plandalf_payment(
             $sub,
             $amount ?? (float) $sub->total,
             $trans_num,
-            null,
-            self::mysql_date($period_end ?: null)
+            self::mysql_date($period_end ?: null),
+            $currency
         );
 
         return true;
+    }
+
+    /**
+     * MemberPress 1.14 keeps a currency on each transaction and subscription,
+     * and fills in the site's main one when it is empty. Earlier versions have
+     * no such field, so there is nothing to set.
+     */
+    public static function set_currency(MeprTransaction|MeprSubscription $record, string $currency): void
+    {
+        if (preg_match('/^[a-z]{3}$/iD', $currency) && isset($record->currency)) {
+            $record->currency = strtoupper($currency);
+        }
+    }
+
+    /** The lowercase currency a subscription bills in: its own when recorded, else the site's. */
+    private static function currency_of(MeprSubscription $sub): string
+    {
+        $own = isset($sub->currency) ? (string) $sub->currency : '';
+
+        return strtolower($own !== '' ? $own : (string) MeprOptions::fetch()->currency_code);
     }
 
     public static function mark_cancelled(MeprSubscription $sub): void
@@ -501,7 +523,7 @@ class Plandalf_Mepr_Fulfillment
         return explode(self::SEPARATOR, $subscr_id, 2)[0];
     }
 
-    private static function create_subscription(MeprPlandalfGateway $gateway, WP_User $user, MeprProduct $membership, string $subscr_id, ?int $trial_end = null, ?string $trial_number = null, ?array $billing_terms = null): MeprSubscription
+    private static function create_subscription(MeprPlandalfGateway $gateway, WP_User $user, MeprProduct $membership, string $subscr_id, ?int $trial_end = null, ?string $trial_number = null, ?array $billing_terms = null, string $currency = ''): MeprSubscription
     {
         $sub = new MeprSubscription;
         $sub->user_id = $user->ID;
@@ -509,6 +531,7 @@ class Plandalf_Mepr_Fulfillment
         $sub->gateway = $gateway->id;
         $sub->subscr_id = $subscr_id;
         $sub->load_product_vars($membership, null, true);
+        self::set_currency($sub, $currency);
         $sub->status = MeprSubscription::$pending_str;
         $sub->store();
         if ($billing_terms !== null) {

@@ -4,7 +4,7 @@ Tags: memberpress, checkout, memberships, order bumps, subscriptions
 Requires at least: 6.4
 Tested up to: 7.2
 Requires PHP: 8.2
-Stable tag: 0.3.2
+Stable tag: 0.3.6
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -28,7 +28,7 @@ Setup guide: https://plandalf.com/docs/websites/memberpress
 
 = Needs =
 
-* MemberPress 1.12 or later, active.
+* MemberPress 1.12.4 or later, active.
 * A Plandalf account with Stripe connected.
 * Your site on HTTPS, so Plandalf can send it purchase events.
 
@@ -73,15 +73,23 @@ Its settings, event log and schedule, and this site's event endpoint in Plandalf
 
 == Changelog ==
 
-= 0.3.2 =
+= 0.3.6 =
 * Use prepared table names, filter subscription cell attributes, enqueue checkout scripts through WordPress and document external requests.
+
+= 0.3.5 =
+* Fix: With MemberPress 1.14, a sale outside your site's main currency was saved with the main currency's label. It now keeps its own currency.
+* Fix: The daily check can now add a missed renewal for those sales too.
+
+= 0.3.4 =
+* Fix: With MemberPress 1.14.4, every wp-admin page failed with a critical error after the site connected to Plandalf.
+* Needs MemberPress 1.12.4 or later. Versions 1.12.0 to 1.12.3 can't record a Plandalf payment, so the plugin now asks you to update MemberPress.
+* Fix: The plugin no longer fails on MemberPress editions that leave coupons out.
 
 = 0.3.1 =
 * New: MemberPress coupons work at Plandalf checkout. Saving a coupon copies it to Plandalf for the prices linked to its memberships, with the same amount off, usage limit and expiry date. Renaming a coupon updates the same Plandalf discount.
 * New: MemberPress > Plandalf > Coupons lists every coupon with its Plandalf status, and Sync all coupons copies the ones you already have. The Coupons list in MemberPress gets a Plandalf column.
 * A coupon that is unpublished, trashed, expired, used up or not started yet is turned off in Plandalf. The daily check syncs every coupon again.
 * Coupons that change the trial, or take a different amount off the first payment than off renewals, stay MemberPress-only.
-* Needs the Plandalf release with linked discounts (plandalf/numi#706).
 
 = 0.3.0 =
 * New: Sell on another website. A checkout on a different site (a marketing site, for example) can send the buyer into their account here after payment. Plandalf signs the checkout's access button link for that purchase; the plugin checks it, then has the buyer set a password, log in or go straight on.
