@@ -4,7 +4,7 @@ Tags: memberpress, checkout, memberships, order bumps, subscriptions
 Requires at least: 6.4
 Tested up to: 7.1
 Requires PHP: 8.2
-Stable tag: 0.3.1
+Stable tag: 0.3.4
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -28,7 +28,7 @@ Setup guide: https://plandalf.com/docs/websites/memberpress
 
 = Needs =
 
-* MemberPress 1.12 or later, active.
+* MemberPress 1.12.4 or later, active.
 * A Plandalf account with Stripe connected.
 * Your site on HTTPS, so Plandalf can send it purchase events.
 
@@ -70,6 +70,11 @@ Yes, on memberships linked to a Plandalf price. Keep editing coupons in MemberPr
 Its settings, event log and schedule, and this site's event endpoint in Plandalf. Members, transactions and subscriptions in MemberPress stay.
 
 == Changelog ==
+
+= 0.3.4 =
+* Fix: With MemberPress 1.14.4, every wp-admin page failed with a critical error after the site connected to Plandalf.
+* Needs MemberPress 1.12.4 or later. Versions 1.12.0 to 1.12.3 can't record a Plandalf payment, so the plugin now asks you to update MemberPress.
+* Fix: The plugin no longer fails on MemberPress editions that leave coupons out.
 
 = 0.3.1 =
 * New: MemberPress coupons work at Plandalf checkout. Saving a coupon copies it to Plandalf for the prices linked to its memberships, with the same amount off, usage limit and expiry date. Renaming a coupon updates the same Plandalf discount.

@@ -103,8 +103,11 @@ class MeprPlandalfGateway extends MeprBaseRealGateway
      * account, so after a site changes accounts that check drops a new
      * member's payment. This one skips only the member's own duplicate, and
      * otherwise records the payment the way MemberPress does.
+     *
+     * It has its own name on purpose. Overriding record_sub_payment() took every
+     * wp-admin page down when MemberPress added a parameter to it (seen in 1.14.4).
      */
-    public function record_sub_payment(MeprSubscription $sub, $amount, $trans_num, $card = null, $txn_expires_at = null, $order_id = 0)
+    public function record_plandalf_payment(MeprSubscription $sub, float $amount, string $trans_num, ?string $txn_expires_at = null): void
     {
         if (Plandalf_Mepr_Fulfillment::transaction_for_invoice((string) $trans_num, (int) $sub->user_id, true)) {
             return;
@@ -119,7 +122,6 @@ class MeprPlandalfGateway extends MeprBaseRealGateway
         $txn->trans_num = $trans_num;
         $txn->gateway = $this->id;
         $txn->subscription_id = $sub->id;
-        $txn->order_id = $order_id;
         $txn->set_gross($amount);
         if ($txn_expires_at !== null) {
             $txn->expires_at = $txn_expires_at;
@@ -129,11 +131,6 @@ class MeprPlandalfGateway extends MeprBaseRealGateway
         $sub = new MeprSubscription($sub->id);
         $sub->gateway = $this->id;
         $sub->status = MeprSubscription::$active_str;
-        if (is_array($card)) {
-            $sub->cc_last4 = $card['last4'] ?? '';
-            $sub->cc_exp_month = $card['exp_month'] ?? '';
-            $sub->cc_exp_year = $card['exp_year'] ?? '';
-        }
         $sub->store();
         $sub->limit_payment_cycles();
 

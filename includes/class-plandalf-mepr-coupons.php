@@ -215,6 +215,10 @@ class Plandalf_Mepr_Coupons
     /** @return array<int, WP_Post> */
     public static function coupons(): array
     {
+        if (! class_exists('MeprCoupon')) {
+            return [];
+        }
+
         return get_posts([
             'post_type' => MeprCoupon::$cpt,
             'post_status' => ['publish', 'draft', 'pending', 'private', 'future', 'trash'],
