@@ -170,7 +170,7 @@ class Plandalf_Mepr_Admin
             $args['error'] = implode(' ', $errors);
         }
 
-        self::back($args ?: ['notice' => __('Nothing to create — every membership already has a linked price.', 'plandalf-memberpress')], 'memberships');
+        self::back($args ?: ['notice' => __('Nothing to create – every membership already has a linked price.', 'plandalf-memberpress')], 'memberships');
     }
 
     // ── Coupons ─────────────────────────────────────────────────────────────
@@ -283,7 +283,7 @@ class Plandalf_Mepr_Admin
                         <span style="color:#b32d2e"><?php echo esc_html($offers->get_error_message()); ?></span>
                     <?php } else { ?>
                         <select id="plandalf_checkout_offer" name="checkout_offer" style="min-width:360px">
-                            <option value=""><?php esc_html_e('— Choose a checkout design —', 'plandalf-memberpress'); ?></option>
+                            <option value=""><?php esc_html_e('– Choose a checkout design –', 'plandalf-memberpress'); ?></option>
                             <?php foreach ($offers as $offer) { ?>
                                 <option value="<?php echo esc_attr($offer['slug']); ?>" data-name="<?php echo esc_attr($offer['name']); ?>" <?php selected($settings['checkout_offer'], $offer['slug']); ?>>
                                     <?php echo esc_html(($offer['name'] ?: __('Untitled offer', 'plandalf-memberpress')).(($offer['status'] ?? '') !== 'published' ? ' ('.$offer['status'].')' : '')); ?>
@@ -378,7 +378,7 @@ class Plandalf_Mepr_Admin
                                 <?php
                                 $price = (array) ($link['price'] ?? []);
                                 $product_key = (string) ($price['product']['lookup_key'] ?? '');
-                                $label = Plandalf_Mepr_Membership_Tab::terms($price).' — '.($price['product']['name'] ?? '');
+                                $label = Plandalf_Mepr_Membership_Tab::terms($price).' – '.($price['product']['name'] ?? '');
                                 ?>
                                 <?php if ($product_key !== '') { ?>
                                     <a href="<?php echo esc_url(Plandalf_Mepr_Links::product_url($product_key)); ?>" target="_blank" rel="noopener noreferrer" title="<?php esc_attr_e('Configured in Plandalf', 'plandalf-memberpress'); ?>"><?php echo esc_html($label); ?> ↗</a><br />
@@ -389,7 +389,7 @@ class Plandalf_Mepr_Admin
                             <?php if ($drifting) { ?>
                                 <a href="<?php echo esc_url(get_edit_post_link($membership->ID)); ?>" style="color:#996800"><?php echo esc_html(sprintf(
                                     /* translators: %d: number of prices */
-                                    _n('%d price differs from MemberPress — review', '%d prices differ from MemberPress — review', $drifting, 'plandalf-memberpress'),
+                                    _n('%d price differs from MemberPress – review', '%d prices differ from MemberPress – review', $drifting, 'plandalf-memberpress'),
                                     $drifting
                                 )); ?></a>
                             <?php } ?>

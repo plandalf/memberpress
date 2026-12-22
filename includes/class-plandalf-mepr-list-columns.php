@@ -11,7 +11,7 @@ defined('ABSPATH') || exit;
  *   Subscriptions  which rows are billed by Plandalf, with the Plandalf
  *                  subscription / invoice reference
  *
- * Reads the local link cache only — no API calls while rendering a list.
+ * Reads the local link cache only – no API calls while rendering a list.
  */
 class Plandalf_Mepr_List_Columns
 {
@@ -72,7 +72,7 @@ class Plandalf_Mepr_List_Columns
                 echo esc_html($price['label']);
             }
             if (! empty($price['drift'])) {
-                printf(' <a href="%s" style="color:#996800" title="%s">⚠</a>', esc_url($manage), esc_attr__('Differs from MemberPress — review', 'plandalf-memberpress'));
+                printf(' <a href="%s" style="color:#996800" title="%s">⚠</a>', esc_url($manage), esc_attr__('Differs from MemberPress – review', 'plandalf-memberpress'));
             }
             echo '<br />';
         }
@@ -103,14 +103,14 @@ class Plandalf_Mepr_List_Columns
         $billed_by_plandalf = $gateway_id !== '' && (string) ($rec->gateway ?? '') === $gateway_id;
         $reference = (string) ($rec->subscr_id ?? $rec->trans_num ?? '');
 
-        echo '<td '.$attributes.'>';
+        echo wp_kses('<td '.$attributes.'>', ['td' => ['class' => true, 'style' => true]]);
         if ($billed_by_plandalf) {
             printf(
                 '<span style="color:#0a6b34">●</span> <code>%s</code>',
                 esc_html(Plandalf_Mepr_Fulfillment::plandalf_subscription_id($reference))
             );
         } else {
-            echo '<span class="description">—</span>';
+            echo '<span class="description">–</span>';
         }
         echo '</td>';
     }

@@ -98,7 +98,7 @@ class Plandalf_Mepr_Events
 
     /**
      * Lets the thank-you page wait for the event: has the invoice been applied?
-     * Answers only yes/no — plus, once, the set-password link for an account
+     * Answers only yes/no – plus, once, the set-password link for an account
      * this purchase created, to whoever presents the purchase's private
      * invoice id (`ref`).
      */

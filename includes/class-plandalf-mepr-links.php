@@ -10,7 +10,7 @@ defined('ABSPATH') || exit;
  * a membership is *granted by* any number of Plandalf prices (monthly,
  * yearly, a promo, an upsell), each with its own amount.
  *
- * Links are created just in time — when the merchant links an existing
+ * Links are created just in time – when the merchant links an existing
  * Plandalf price, or asks the plugin to create one from the membership. The
  * membership's own terms are sent along as a snapshot so Plandalf can flag
  * drift ("MemberPress says $29/mo, Plandalf sells $25/mo").
@@ -146,7 +146,7 @@ class Plandalf_Mepr_Links
 
     /**
      * Create a Plandalf product and price from the membership's own terms and
-     * link them — for merchants who don't have a Plandalf price yet.
+     * link them – for merchants who don't have a Plandalf price yet.
      */
     public static function create_price_from(MeprProduct $membership): true|WP_Error
     {
@@ -189,7 +189,7 @@ class Plandalf_Mepr_Links
 
     /**
      * Make the MemberPress membership's amount and billing period match a
-     * linked Plandalf price — the "Plandalf is right" side of a drift.
+     * linked Plandalf price – the "Plandalf is right" side of a drift.
      *
      * @param  array<string, mixed>  $price  PriceSummary from the API
      */
@@ -317,7 +317,7 @@ class Plandalf_Mepr_Links
     /**
      * Plandalf replaces MemberPress's checkout for a membership when the site
      * is connected, replacement is on, a checkout design exists, and a linked
-     * price (with a lookup key) is there to sell — otherwise a purchase would
+     * price (with a lookup key) is there to sell – otherwise a purchase would
      * grant nothing, so MemberPress's own form stays.
      */
     public static function sells_with_plandalf(int $membership_id): bool

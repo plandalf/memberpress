@@ -162,6 +162,6 @@ T::add('upgrade: a site on an older version gets its schema and daily check brou
     Plandalf_Mepr_Plugin::maybe_upgrade();
 
     T::same(PLANDALF_MEPR_VERSION, get_option(Plandalf_Mepr_Plugin::INSTALLED_VERSION_OPTION));
-    T::true((bool) $wpdb->get_var('SHOW COLUMNS FROM '.Plandalf_Mepr_Event_Log::table()." LIKE 'invoice'"), 'invoice column');
+    T::true((bool) $wpdb->get_var($wpdb->prepare("SHOW COLUMNS FROM %i LIKE 'invoice'", Plandalf_Mepr_Event_Log::table())), 'invoice column');
     T::true((bool) wp_next_scheduled(Plandalf_Mepr_Reconcile::HOOK), 'daily check scheduled');
 });

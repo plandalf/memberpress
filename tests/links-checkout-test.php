@@ -135,14 +135,22 @@ T::add('lists: MemberPress\'s Subscriptions list shows which rows Plandalf bills
     T::same(['col_gateway', 'col_plandalf', 'col_created_at'], array_keys($columns), 'placed after Gateway');
 
     ob_start();
-    Plandalf_Mepr_List_Columns::subscription_cell('col_plandalf', (object) ['gateway' => $gateway, 'subscr_id' => 'sub_ABC:9']);
+    Plandalf_Mepr_List_Columns::subscription_cell(
+        'col_plandalf',
+        (object) ['gateway' => $gateway, 'subscr_id' => 'sub_ABC:9'],
+        null,
+        'class="col_plandalf" style="display:none;" onclick="evil()"'
+    );
     $ours = ob_get_clean();
+    T::contains('class="col_plandalf"', $ours);
+    T::contains('display:none', $ours);
+    T::false(str_contains($ours, 'onclick'));
     T::contains('sub_ABC', $ours);
     T::false(str_contains($ours, ':9'), 'multi-membership suffix hidden');
 
     ob_start();
     Plandalf_Mepr_List_Columns::subscription_cell('col_plandalf', (object) ['gateway' => 'stripe-gw', 'subscr_id' => 'sub_other']);
-    T::contains('—', ob_get_clean(), 'other gateways');
+    T::contains('–', ob_get_clean(), 'other gateways');
 
     ob_start();
     Plandalf_Mepr_List_Columns::subscription_cell('col_txn_plandalf', (object) ['gateway' => $gateway, 'trans_num' => 'INV-77']);

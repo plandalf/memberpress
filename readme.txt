@@ -2,9 +2,9 @@
 Contributors: plandalf
 Tags: memberpress, checkout, memberships, order bumps, subscriptions
 Requires at least: 6.4
-Tested up to: 7.1
+Tested up to: 7.2
 Requires PHP: 8.2
-Stable tag: 0.3.5
+Stable tag: 0.3.6
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -34,13 +34,15 @@ Setup guide: https://plandalf.com/docs/websites/memberpress
 
 = External service =
 
-This plugin connects your site to Plandalf (https://plandalf.com), which runs the checkout and takes payments.
+[Plandalf](https://plandalf.com) runs checkout and billing. The plugin uses https://admin.plandalf.dev for OAuth and API requests by default. If the site defines PLANDALF_MEPR_OAUTH_ISSUER, new connections use that host instead. The connected account supplies a separate checkout domain, which can be a custom domain.
 
-* **When you connect,** you sign in to Plandalf and approve the site, and Plandalf gives the site an access token for your account. The plugin then registers `/wp-json/plandalf/v1/events` so Plandalf can send it signed purchase events.
-* **When you manage memberships,** the plugin reads your Plandalf checkouts and prices, creates prices from memberships, and stores which prices grant which memberships.
-* **On membership pages,** the plugin loads the Plandalf checkout script from Plandalf. For logged-in members it passes a signed token with their WordPress user ID, email and name so the purchase goes onto their account.
-* **Once a day,** it asks Plandalf for the state of subscriptions that are about to renew.
-* **When a member cancels** from the MemberPress account page, it asks Plandalf to cancel the subscription.
+* **When you connect**, the browser sends the site and callback URLs, platform, state and PKCE challenge to the OAuth host. WordPress exchanges the authorization code, client ID, callback URL and verifier for tokens. It sends the refresh token and client ID when renewing access.
+* **While connected**, WordPress sends the access token with API requests. It reads account details and registers the site's event URL and event types to receive signed purchase events. Disconnecting or uninstalling requests removal of the event endpoint and connection.
+* **When you manage memberships**, WordPress requests checkout designs, prices and links. Searches send the search text. Creating or updating products, prices and links sends membership identifiers, names, URLs, pricing and billing terms and the relevant Plandalf identifiers.
+* **When you save or sync coupons and during the daily sync**, WordPress sends coupon IDs, titles, codes, edit URLs, discount amounts, limits, expiry dates, status and linked price identifiers.
+* **On checkout and purchase confirmation pages**, WordPress requests a signed identity for signed-in buyers using their user ID, email, name and token timestamps. Site filters can add identity fields.
+* **On pages with Plandalf checkout**, the browser loads /js/plandalf-sdk.js from the account's checkout domain. That host receives the browser's IP address and request headers, checkout and price selections, the signed identity if available and details the buyer enters at checkout.
+* **During daily subscription checks**, WordPress sends subscription IDs to request renewal and payment recovery details. When a member cancels, it sends the subscription ID and a request to cancel at the end of the billing period.
 
 Plandalf terms: https://plandalf.com/terms-of-service
 Plandalf privacy policy: https://plandalf.com/privacy-policy
@@ -71,6 +73,9 @@ Its settings, event log and schedule, and this site's event endpoint in Plandalf
 
 == Changelog ==
 
+= 0.3.6 =
+* Use prepared table names, filter subscription cell attributes, enqueue checkout scripts through WordPress and document external requests.
+
 = 0.3.5 =
 * Fix: With MemberPress 1.14, a sale outside your site's main currency was saved with the main currency's label. It now keeps its own currency.
 * Fix: The daily check can now add a missed renewal for those sales too.
@@ -85,7 +90,6 @@ Its settings, event log and schedule, and this site's event endpoint in Plandalf
 * New: MemberPress > Plandalf > Coupons lists every coupon with its Plandalf status, and Sync all coupons copies the ones you already have. The Coupons list in MemberPress gets a Plandalf column.
 * A coupon that is unpublished, trashed, expired, used up or not started yet is turned off in Plandalf. The daily check syncs every coupon again.
 * Coupons that change the trial, or take a different amount off the first payment than off renewals, stay MemberPress-only.
-* Needs the Plandalf release with linked discounts (plandalf/numi#706).
 
 = 0.3.0 =
 * New: Sell on another website. A checkout on a different site (a marketing site, for example) can send the buyer into their account here after payment. Plandalf signs the checkout's access button link for that purchase; the plugin checks it, then has the buyer set a password, log in or go straight on.

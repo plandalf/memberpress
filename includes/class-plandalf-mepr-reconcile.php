@@ -114,12 +114,14 @@ class Plandalf_Mepr_Reconcile
         $mepr_db = new MeprDb;
 
         $ids = $wpdb->get_col($wpdb->prepare(
-            "SELECT sub.id FROM {$mepr_db->subscriptions} sub
+            "SELECT sub.id FROM %i sub
              WHERE sub.gateway = %s AND sub.status = %s
-               AND (SELECT MAX(txn.expires_at) FROM {$mepr_db->transactions} txn
+               AND (SELECT MAX(txn.expires_at) FROM %i txn
                     WHERE txn.subscription_id = sub.id AND txn.status IN (%s, %s)) <= %s",
+            $mepr_db->subscriptions,
             $gateway_id,
             MeprSubscription::$active_str,
+            $mepr_db->transactions,
             MeprTransaction::$complete_str,
             MeprTransaction::$confirmed_str,
             gmdate('Y-m-d H:i:s', time() + self::WINDOW_SECONDS)

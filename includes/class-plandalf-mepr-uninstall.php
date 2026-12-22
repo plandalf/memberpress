@@ -41,7 +41,8 @@ class Plandalf_Mepr_Uninstall
         // Through delete_transient(), not a raw DELETE, so the object cache forgets them too.
         // Short-lived (at most 30 minutes), so ones only held in a persistent cache simply expire.
         $transients = $wpdb->get_col($wpdb->prepare(
-            "SELECT option_name FROM {$wpdb->options} WHERE option_name LIKE %s",
+            "SELECT option_name FROM %i WHERE option_name LIKE %s",
+            $wpdb->options,
             $wpdb->esc_like('_transient_plandalf_mepr_').'%'
         ));
         foreach ($transients as $option_name) {
@@ -61,6 +62,7 @@ class Plandalf_Mepr_Uninstall
     {
         global $wpdb;
 
-        $wpdb->query('DROP TABLE IF EXISTS '.Plandalf_Mepr_Event_Log::table());
+        // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching, WordPress.DB.DirectDatabaseQuery.SchemaChange -- Remove only the plugin event table on uninstall.
+        $wpdb->query($wpdb->prepare('DROP TABLE IF EXISTS %i', Plandalf_Mepr_Event_Log::table()));
     }
 }

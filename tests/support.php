@@ -265,7 +265,7 @@ final class Plandalf_Test
         global $wpdb;
         $db = new MeprDb;
 
-        return $wpdb->get_results($wpdb->prepare("SELECT * FROM {$db->transactions} WHERE user_id = %d ORDER BY id", $user_id));
+        return $wpdb->get_results($wpdb->prepare("SELECT * FROM %i WHERE user_id = %d ORDER BY id", $db->transactions, $user_id));
     }
 
     public static function mail_to(string $email): array

@@ -112,7 +112,7 @@ class Plandalf_Mepr_Checkout
 
     /**
      * A site connected with a test_ key runs every checkout in test mode, so
-     * its test purchases produce test events — the only kind it receives.
+     * its test purchases produce test events – the only kind it receives.
      */
     private static function mode_attribute(): string
     {
@@ -197,11 +197,21 @@ class Plandalf_Mepr_Checkout
         ];
 
         if (self::$needs_assets && $sdk_url !== '') {
-            echo "<script>window.plandalf=window.plandalf||function(){(window.plandalf.q=window.plandalf.q||[]).push(arguments)};</script>\n";
-            printf("<script src=\"%s\" async></script>\n", esc_url($sdk_url));
+            wp_enqueue_script('plandalf-mepr-sdk', $sdk_url, [], null, ['in_footer' => true, 'strategy' => 'async']);
+            wp_add_inline_script(
+                'plandalf-mepr-sdk',
+                'window.plandalf=window.plandalf||function(){(window.plandalf.q=window.plandalf.q||[]).push(arguments)};',
+                'before'
+            );
         }
 
-        printf("<script>window.PlandalfMepr=%s;</script>\n", wp_json_encode($config));
-        printf("<script src=\"%s\" defer></script>\n", esc_url(PLANDALF_MEPR_URL.'assets/checkout.js?ver='.PLANDALF_MEPR_VERSION));
+        wp_enqueue_script(
+            'plandalf-mepr-checkout',
+            PLANDALF_MEPR_URL.'assets/checkout.js',
+            [],
+            PLANDALF_MEPR_VERSION,
+            ['in_footer' => true, 'strategy' => 'defer']
+        );
+        wp_add_inline_script('plandalf-mepr-checkout', 'window.PlandalfMepr='.wp_json_encode($config, JSON_HEX_TAG).';', 'before');
     }
 }
