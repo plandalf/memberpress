@@ -4,8 +4,8 @@ defined('ABSPATH') || exit;
 
 /**
  * Applies verified Plandalf events to MemberPress, using MemberPress's own
- * gateway helpers (record_create_sub, record_sub_payment,
- * record_one_time_payment) so upgrades, grace periods, welcome emails and
+ * gateway helpers (record_create_sub, record_one_time_payment) and our copy of
+ * its renewal recorder (record_plandalf_payment) so upgrades, grace periods, welcome emails and
  * receipts behave exactly as they do for MemberPress's built-in gateways.
  *
  * Numbering:
@@ -418,11 +418,10 @@ class Plandalf_Mepr_Fulfillment
             return false;
         }
 
-        $gateway->record_sub_payment(
+        $gateway->record_plandalf_payment(
             $sub,
             $amount ?? (float) $sub->total,
             $trans_num,
-            null,
             self::mysql_date($period_end ?: null)
         );
 

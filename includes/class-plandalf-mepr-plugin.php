@@ -21,6 +21,14 @@ class Plandalf_Mepr_Plugin
             return;
         }
 
+        // Without these a paid purchase could not be recorded. Leaving the event
+        // address unregistered makes deliveries fail visibly instead.
+        if (! self::supports_gateway('MeprBaseRealGateway')) {
+            add_action('admin_notices', [self::class, 'memberpress_outdated_notice']);
+
+            return;
+        }
+
         self::maybe_upgrade();
 
         add_filter('mepr-price-string', [self::class, 'subscription_price_label'], 99, 3);
@@ -37,7 +45,10 @@ class Plandalf_Mepr_Plugin
         Plandalf_Mepr_List_Columns::register();
         Plandalf_Mepr_Checkout::register();
         Plandalf_Mepr_Reconcile::register();
-        Plandalf_Mepr_Coupons::register();
+        // Some MemberPress editions leave coupons out.
+        if (class_exists('MeprCoupon')) {
+            Plandalf_Mepr_Coupons::register();
+        }
     }
 
     /** Use the signed purchase snapshot, never the membership's editable local price. */
@@ -178,6 +189,20 @@ class Plandalf_Mepr_Plugin
         $gateway = $gateway_id !== '' ? MeprOptions::fetch()->payment_method($gateway_id) : null;
 
         return $gateway instanceof MeprPlandalfGateway ? $gateway : null;
+    }
+
+    /** MemberPress 1.12.4 moved the payment recording helpers into its base gateway. */
+    public static function supports_gateway(string $base_gateway): bool
+    {
+        return method_exists($base_gateway, 'record_create_sub') && method_exists($base_gateway, 'record_one_time_payment');
+    }
+
+    public static function memberpress_outdated_notice(): void
+    {
+        printf(
+            '<div class="notice notice-error"><p>%s</p></div>',
+            esc_html__('Plandalf for MemberPress needs MemberPress 1.12.4 or later. Update MemberPress to sell and activate memberships through Plandalf.', 'plandalf-memberpress')
+        );
     }
 
     public static function memberpress_missing_notice(): void

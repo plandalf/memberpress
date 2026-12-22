@@ -4,6 +4,16 @@ defined('ABSPATH') || exit;
 
 use Plandalf_Test as T;
 
+T::add('gateway: never overrides record_sub_payment, whose arguments change between MemberPress versions', function () {
+    T::same('MeprBaseRealGateway', (new ReflectionMethod(MeprPlandalfGateway::class, 'record_sub_payment'))->getDeclaringClass()->getName());
+});
+
+T::add('gateway: refuses a MemberPress without the payment recording helpers', function () {
+    T::true(Plandalf_Mepr_Plugin::supports_gateway('MeprBaseRealGateway'));
+    // MemberPress 1.12.0 to 1.12.3 kept these helpers in its Stripe gateway only.
+    T::same(false, Plandalf_Mepr_Plugin::supports_gateway('MeprBaseGateway'));
+});
+
 foreach ([1900, 0] as $paid) {
     T::add('recovery: uses the paid invoice amount '.$paid.' and deduplicates a late event', function () use ($paid) {
         T::connect();
