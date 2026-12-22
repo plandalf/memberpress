@@ -3,7 +3,7 @@
 Sell MemberPress memberships through Plandalf checkout. The plugin connects to
 Plandalf's public API and receives signed purchase events to grant membership access.
 
-[Download v0.3.4](https://github.com/plandalf/memberpress/releases/tag/v0.3.4) · [Setup guide](https://plandalf.com/docs/websites/memberpress) · [Integration overview](https://plandalf.com/platforms/memberpress)
+[Download v0.3.5](https://github.com/plandalf/memberpress/releases/tag/v0.3.5) · [Setup guide](https://plandalf.com/docs/websites/memberpress) · [Integration overview](https://plandalf.com/platforms/memberpress)
 
 **Early access:** set it up on a staging site first, and replace a live checkout only after your own test purchase and member access check pass.
 
@@ -121,7 +121,7 @@ JavaScript tests and packaging; it does not install the commercial MemberPress p
 
 ## Release status
 
-Version 0.3.4 is an early-access release. The hosted Plandalf deployment includes site
+Version 0.3.5 is an early-access release. The hosted Plandalf deployment includes site
 connection, catalog links, linked discounts, subscription and webhook APIs. Before
 replacing a live checkout, complete a test purchase, password setup, email delivery and
 protected-content access check on your own staging site.
