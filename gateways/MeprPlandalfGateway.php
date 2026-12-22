@@ -107,7 +107,7 @@ class MeprPlandalfGateway extends MeprBaseRealGateway
      * It has its own name on purpose. Overriding record_sub_payment() took every
      * wp-admin page down when MemberPress added a parameter to it (seen in 1.14.4).
      */
-    public function record_plandalf_payment(MeprSubscription $sub, float $amount, string $trans_num, ?string $txn_expires_at = null): void
+    public function record_plandalf_payment(MeprSubscription $sub, float $amount, string $trans_num, ?string $txn_expires_at = null, string $currency = ''): void
     {
         if (Plandalf_Mepr_Fulfillment::transaction_for_invoice((string) $trans_num, (int) $sub->user_id, true)) {
             return;
@@ -123,6 +123,7 @@ class MeprPlandalfGateway extends MeprBaseRealGateway
         $txn->gateway = $this->id;
         $txn->subscription_id = $sub->id;
         $txn->set_gross($amount);
+        Plandalf_Mepr_Fulfillment::set_currency($txn, $currency);
         if ($txn_expires_at !== null) {
             $txn->expires_at = $txn_expires_at;
         }
@@ -131,6 +132,7 @@ class MeprPlandalfGateway extends MeprBaseRealGateway
         $sub = new MeprSubscription($sub->id);
         $sub->gateway = $this->id;
         $sub->status = MeprSubscription::$active_str;
+        Plandalf_Mepr_Fulfillment::set_currency($sub, $currency);
         $sub->store();
         $sub->limit_payment_cycles();
 

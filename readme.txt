@@ -4,7 +4,7 @@ Tags: memberpress, checkout, memberships, order bumps, subscriptions
 Requires at least: 6.4
 Tested up to: 7.1
 Requires PHP: 8.2
-Stable tag: 0.3.4
+Stable tag: 0.3.5
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -70,6 +70,10 @@ Yes, on memberships linked to a Plandalf price. Keep editing coupons in MemberPr
 Its settings, event log and schedule, and this site's event endpoint in Plandalf. Members, transactions and subscriptions in MemberPress stay.
 
 == Changelog ==
+
+= 0.3.5 =
+* Fix: With MemberPress 1.14, a sale outside your site's main currency was saved with the main currency's label. It now keeps its own currency.
+* Fix: The daily check can now add a missed renewal for those sales too.
 
 = 0.3.4 =
 * Fix: With MemberPress 1.14.4, every wp-admin page failed with a critical error after the site connected to Plandalf.
